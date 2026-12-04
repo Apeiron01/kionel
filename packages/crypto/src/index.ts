@@ -100,6 +100,7 @@ export * from "./audit-v2.ts";
 export * from "./qualification-evidence-v2.ts";
 export * from "./endorsement.ts";
 export * from "./method.ts";
+export * from "./pq-sig.ts";
 
 export function concat(a: Bytes, b: Bytes): Bytes {
   const out = new Uint8Array(a.length + b.length);

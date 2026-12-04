@@ -19,7 +19,7 @@ import {
   dispatchBytes, dispatchV2Bytes, endorsementBytes, isAuditEntryV2, isQualificationBody,
   isQualificationBodyV2, isReceiptV2, methodManifestBytes, methodReleaseIntegrity, p256KeyReference,
   qualificationEvidenceBytes, qualificationV2Bytes, receiptBytes, receiptHash, receiptV2Bytes,
-  receiptV2Hash, sameKey, sha256, signEs256, strictDate, validAuditDate, validAuditEvent,
+  owned, receiptV2Hash, sameKey, sha256, signEs256, strictDate, validAuditDate, validAuditEvent,
   validContext, validContextV2, validEndorsementText, verifyDispatchV2, verifyEndorsements,
   verifyKeyReferenceV2, verifyReceiptV2,
   type AuditEntry, type AuditEntryV2, type AuditEvent, type Bytes, type CryptoBytes,
@@ -210,7 +210,7 @@ export async function issueDispatchV2(
     sender: await p256KeyReference(sender),
     ...(input.context ? { context: input.context } : {}),
   };
-  return { ...body, sig: b64(await signEs256(sender, dispatchV2Bytes(body))) };
+  return { ...body, ...(await hybridSignatures(sender, dispatchV2Bytes(body))) };
 }
 
 export async function issueReceiptV2(
@@ -242,7 +242,13 @@ export async function issueReceiptV2(
     receiver: await p256KeyReference(receiver),
     ...(input.dispatch ? { dispatch: input.dispatch } : {}),
   };
-  return { ...body, sig: b64(await signEs256(receiver, receiptV2Bytes(body))) };
+  return { ...body, ...(await hybridSignatures(receiver, receiptV2Bytes(body))) };
+}
+
+/** ES256 her zaman; kimlikte ML-DSA-65 eş anahtarı varsa aynı baytlar üzerinde onun imzası da. */
+async function hybridSignatures(identity: PlatformSigningIdentity, data: CryptoBytes): Promise<{ sig: string; pqsig?: string }> {
+  const sig = b64(await signEs256(identity, data));
+  return identity.postQuantum ? { sig, pqsig: b64(owned(await identity.postQuantum.sign(data))) } : { sig };
 }
 
 export async function issueAuditEntryV2(

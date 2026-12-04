@@ -12,6 +12,11 @@
   kayıt özetini taşır. Kamerada v1 kabul edilmez. Sesle eşleşme klasik kalır ve
   arayüz bunu yazar. Tarayıcıda yerleşik ML-KEM (Chrome 158) varsa dışa
   aktarılamaz anahtarla kullanılır; teklif 100 sn'de bir tazelenir.
+- Güvenlik (4 Aralık 2026): kurumsal v2 sevk ve makbuzlarında hibrit imza
+  (ES256 + ML-DSA-65, FIPS 204). `alg: "ES256+ML-DSA-65"`, anahtar referansında
+  `pq` (1952 B), kayıtta `pqsig` (3309 B). Klasik v2 kayıtları ve altın vektörleri
+  değişmedi. ML-DSA yerleşik WebCrypto'dan (Chrome 158, Node 24), yoksa
+  `@noble/post-quantum`; iki yolun çapraz uyumu Node 24'te test edildi.
 - Sesle eşleşmeye isteğe bağlı kuantuma dayanıklı mod: alıcıda "Quantum-safe"
   işaretlenince kameradaki v3 teklif parçaları sesle sırayla çalınır (tur ~46 sn);
   gönderen cevabı parçalı QR döngüsüyle verir. Varsayılan klasik ses yolu (~6 sn) aynı.

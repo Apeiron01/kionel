@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { PlatformSigningIdentity } from "@kionel/platform-keys";
 import { PERSONAL_KEY_POLICY, ENTERPRISE_KEY_POLICY } from "@kionel/platform-keys";
-import { p256KeyReference, verifyReceiptV2 } from "@kionel/crypto";
+import { createMlDsaSigner, p256KeyReference, p256KeyReferenceFromPublicKey, verifyReceiptV2 } from "@kionel/crypto";
 import {
   answerReceiverOfferV2, createReceiverOfferV2, enterpriseSdkV2Options, finishReceiverOfferV2,
   type PeerTrustResolver,
@@ -39,6 +39,30 @@ describe("Kionel SDK v2 enterprise flow", () => {
     expect(await verifyReceiptV2(received.receipt, new Uint8Array(original))).toMatchObject({
       ok: true, signers: ["alıcı", "gönderen"],
     });
+  });
+
+  it("carries hybrid ES256 + ML-DSA-65 identities end to end (enrollment stays on the P-256 hardware key)", async () => {
+    const [senderIdentity, receiverIdentity] = await Promise.all([enterpriseIdentity("sender"), enterpriseIdentity("receiver")]);
+    senderIdentity.postQuantum = await createMlDsaSigner();
+    receiverIdentity.postQuantum = await createMlDsaSigner();
+    // Kurum kaydı, el sıkışmanın doğruladığı P-256 (donanım) anahtarının kimliği üzerinden.
+    const trusted = new Set(await Promise.all([senderIdentity, receiverIdentity].map(
+      async (id) => (await p256KeyReferenceFromPublicKey(id.publicKey)).kid)));
+    const options = enterpriseSdkV2Options(async (peer) => ({ trusted: trusted.has(peer.kid), reason: "enrolled" }));
+    const offer = await createReceiverOfferV2(receiverIdentity, options);
+    const answered = await answerReceiverOfferV2(senderIdentity, offer.message, options);
+    const finished = await finishReceiverOfferV2(offer.pending, answered.message);
+    answered.sender.confirmSas(finished.verification);
+    finished.receiver.confirmSas(answered.verification);
+    const original = new TextEncoder().encode("hybrid laboratory result");
+    const prepared = await answered.sender.prepareTransfer({ name: "r.txt", data: original });
+    for (const frame of prepared.systematicFrames()) finished.receiver.ingestFrame(frame);
+    const received = await finished.receiver.finalize();
+    expect(received.receipt.sender.alg).toBe("ES256+ML-DSA-65");
+    expect(received.receipt.receiver.alg).toBe("ES256+ML-DSA-65");
+    const verdict = await verifyReceiptV2(received.receipt, new Uint8Array(original));
+    expect(verdict).toMatchObject({ ok: true, signers: ["alıcı", "gönderen"] });
+    expect(verdict.reason).toContain("hibrit");
   });
 
   it("fails closed for a software identity under enterprise policy", async () => {

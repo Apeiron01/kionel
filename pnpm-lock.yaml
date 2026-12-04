@@ -271,6 +271,9 @@ importers:
       '@kionel/platform-keys':
         specifier: workspace:*
         version: link:../platform-keys
+      '@noble/post-quantum':
+        specifier: 0.6.1
+        version: 0.6.1
 
   packages/enterprise:
     dependencies:

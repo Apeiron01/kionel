@@ -25,8 +25,14 @@ Kuantum sonrası durum:
   dışa aktarılamaz anahtarla kullanılır; yoksa `@noble/post-quantum` (saf JS,
   yan kanal koruması iddiası yok). İki yolun çapraz uyumu tarayıcıda test edilir
   (`node tools/pq-browser/run.mjs`).
-- İmzalar (Ed25519/ES256) henüz kuantum sonrası değildir; uzun ömürlü kanıt
-  için hibrit imza ayrı iştir.
+- Kurumsal v2 kayıtları (sevk ve makbuz) hibrit imzalanabilir: kimlikte ML-DSA-65
+  eş anahtarı varsa ES256 ve ML-DSA-65 aynı baytları imzalar, ikisi de geçmeli;
+  kid iki açık anahtarın birlikte özetidir (ML-DSA anahtarını çıkarmak kid'i bozar).
+  Platform anahtarı (TPM/StrongBox) ML-DSA yapamaz: eş anahtar yazılımdadır.
+  Kurum kaydı (enrollment) donanımdaki P-256 anahtarı üzerinden kalır.
+- Web uygulamasının v1 makbuzları (Ed25519), v2 audit ve nitelendirme kayıtları
+  henüz yalnız klasik imzalıdır. Sesle taşınan 77 baytlık makbuz ML-DSA imzası
+  (3309 B) taşıyamaz.
 
 ## Uygulanan kontroller
 

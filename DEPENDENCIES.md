@@ -6,7 +6,7 @@
 |---|---:|---|---|
 | `qrcode` | 1.5.4 | QR byte-mode üretimi | MIT |
 | `zxing-wasm` | 2.2.4 | Yerel WASM QR çözümü | MIT |
-| `@noble/post-quantum` | 0.6.1 (tam sabit) | ML-KEM-768 (FIPS 203) yedeği: tarayıcıda yerleşik ML-KEM yoksa; X25519 ile hibrit | MIT |
+| `@noble/post-quantum` | 0.6.1 (tam sabit) | ML-KEM-768 (FIPS 203) ve ML-DSA-65 (FIPS 204) yedeği: yerleşik WebCrypto yoksa; X25519 / ES256 ile hibrit. `@kionel/issue` ve `@kionel/crypto` (doğrulama) kullanır | MIT |
 | Vite | 6.4.3 | Yalnız build/geliştirme | MIT |
 | `@vitejs/plugin-basic-ssl` | 1.2.0 | Yalnız yerel geliştirme HTTPS | MIT |
 | TypeScript | 5.9.3 | Yalnız build | Apache-2.0 |
