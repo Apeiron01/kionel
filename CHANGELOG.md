@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Güvenlik (4 Aralık 2026): kamerasız aktarım kuantum sonrası hibrit şifrelemeye
+  geçti. İçerik anahtarı X25519 ve ML-KEM-768 sırlarının ikisinden türetiliyor;
+  biri kırılsa da öteki koruyor. Alıcı kartı v2 (ML-KEM anahtarı taşıyor), zarf
+  `KIONEL-1WAY-V3` (+1088 bayt). Eski kart ve zarf reddediliyor: alıcıda yeni
+  kart üretilip gönderen cihaza bir kez yeniden yüklenmeli. Kameralı el sıkışma
+  henüz yalnız X25519.
+
 - Güvenlik (16 Kasım 2026): iletişim ve zaman damgası gövdelerine akış sırasında
   bayt sınırı, iletişim formuna ayrıştırma öncesi hız kontrolü ve atomik D1 kotası
   eklendi. Eşzamanlı istekler artık mesaj kotasını aşamıyor.

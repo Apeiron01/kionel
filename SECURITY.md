@@ -12,9 +12,20 @@ değiştirme ve ortadaki-adam saldırılarına karşı koruma sağlar. Ele geçi
 cihaz, ekran kaydedici, fiziksel zorlama ve anahtarın gerçek kişi/kuruma bağlanması
 protokol kapsamı dışındadır. Ayrıntılar [THREAT-MODEL.md](THREAT-MODEL.md)'dedir.
 
+Kuantum sonrası durum: kamerasız aktarım hibrittir (yukarıda). Kameralı el
+sıkışmanın kaydı yalnız X25519 ile korunur; ileride büyük bir kuantum bilgisayarı
+kaydedilmiş bir oturumu açabilir. ML-KEM eklemek el sıkışma QR'ını 204 bayttan
+~1,3 KB'a çıkarır (tek kare yetmez); bu, ayrı bir protokol sürümü (v3) olarak
+planlanmıştır. Uzun süre gizli kalması gereken içerik için şimdilik kamerasız
+kartlı yolu kullanın.
+
 ## Uygulanan kontroller
 
 - X25519 geçici oturum anahtarları ve HKDF-SHA256 ile ileri gizlilik.
+- Kamerasız (alıcı kartlı) aktarımda hibrit X25519 + ML-KEM-768 (FIPS 203):
+  kaydedilen akışın ileride kuantum bilgisayarla açılmasına karşı. Kart v2 ve
+  zarf V3; yalnız X25519 kullanan eski kart (v1) ve zarf (V2) reddedilir.
+  Kameralı el sıkışma (v1/v2) henüz yalnız X25519'dur; bkz. güvenlik sınırı.
 - AES-256-GCM içerik gizliliği ve bütünlüğü.
 - Ed25519 ile teklif, cevap, sevk, teslim ve audit kaydı imzaları.
 - Altı hane ve beş sembolden bağımsız türetilen iki SAS faktörü.
