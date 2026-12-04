@@ -234,7 +234,7 @@ a made-up example is enough for us to understand the question.</p>
 <label>Name<input name="name" maxlength="120" required autocomplete="name"></label>
 <label>Email<input name="email" type="email" maxlength="200" required autocomplete="email"></label>
 <label>Organisation <span class="note">(optional)</span><input name="organisation" maxlength="200" autocomplete="organization"></label>
-<label>What are you trying to move?<select name="workflow"><option value="">Select one</option><option>Small result files from an instrument PC</option><option>Method or configuration files to an instrument</option><option>Sample manifests to reconcile</option><option>Signed evidence for an existing transfer route</option><option>Something else</option></select></label>
+<label>What are you trying to move?<select name="workflow"><option value="">Select one</option><option>Small result files from an instrument PC</option><option>Method or configuration files to an instrument</option><option>Sample manifests to reconcile</option><option>Signed evidence for an existing transfer route</option><option>Ovra: AI coding agent safety</option><option>Something else</option></select></label>
 <label>How is it handled today?<select name="current"><option value="">Select one</option><option>USB stick</option><option>Network or LIMS connection</option><option>Manual transcription or printing</option><option>No approved route yet</option><option>Something else</option></select></label>
 <label>Message<textarea name="message" rows="7" maxlength="4000" required></textarea></label>
 <label class="trap" aria-hidden="true" tabindex="-1">Leave this field empty<input name="website" tabindex="-1" autocomplete="off"></label>
@@ -2621,7 +2621,7 @@ ${german.map(item).join("\n")}
 const footerEn = (seller) => `<div class="footer-grid">
 <div><a class="brand" href="/index.html">${mark(26)}<span><b>Kionel</b></span></a>
 <p class="note">Verifiable file handover for isolated laboratory systems.</p></div>
-<div><h2>Product</h2><a href="/how-it-works.html">How it works</a><a href="/transfer.html">Open Kionel</a><a href="/sample-reconciliation.html">Sample reconciliation</a><a href="/excel-damage-check.html">Excel damage check</a><a href="/what-is-in-a-qr-code.html">What is in a QR code</a><a href="/verify.html">Verify a receipt</a><a href="/pilot.html">Services and open source</a></div>
+<div><h2>Product</h2><a href="/how-it-works.html">How it works</a><a href="/transfer.html">Open Kionel</a><a href="/sample-reconciliation.html">Sample reconciliation</a><a href="/excel-damage-check.html">Excel damage check</a><a href="/what-is-in-a-qr-code.html">What is in a QR code</a><a href="/verify.html">Verify a receipt</a><a href="/pilot.html">Services and open source</a><a href="/ovra.html">Ovra: AI coding agent safety</a></div>
 <div><h2>Technical</h2><a href="/offline-package.html">Offline package</a><a href="/validation-pack.html">Validation pack (IQ/OQ)</a><a href="/security.html">Security</a><a href="/limits.html">Limits</a><a href="/research.html">Research (preprint)</a><a href="/get-started.html">Getting started</a><a href="/changelog.html">Changelog</a></div><div><h2>Industries</h2><a href="/index.html">Laboratories</a><a href="/ot-air-gapped-file-transfer.html">OT and manufacturing</a><a href="/iec-62443-file-transfer.html">IEC 62443 and file transfer</a></div><div><h2>Guides</h2><a href="/air-gapped-instrument-data-transfer.html">Moving data off an instrument PC</a><a href="/file-transfer-audit-trail.html">Audit trail for transfers</a><a href="/second-person-review-offline.html">Second-person review offline</a><a href="/offline-pc-to-phone-file-transfer.html">Offline PC to phone</a><a href="/data-diode-vs-usb-lab.html">Data diode vs USB</a><a href="/21-cfr-part-11-file-transfer.html">Part 11 and file transfers</a><a href="/alcoa-plus-file-transfer.html">ALCOA+ in transfers</a><a href="/open-source-qr-file-transfer-vs-kionel.html">Free QR tools vs Kionel</a><a href="/sha256-file-checksum.html">Check a SHA-256</a><a href="/qr-code-capacity-file-transfer.html">QR code capacity</a><a href="/transfer-speed-calculator.html">Speed calculator</a><a href="/excel-csv-changes-lab-data.html">Excel and CSV results</a><a href="/instrument-results-to-lims-offline.html">Offline PC to LIMS</a><a href="/screen-recording-qr-codes-not-scanning.html">Recording will not scan</a><a href="/cdn-changed-download-sha256.html">When a host changes a download</a></div>
 <div><h2>Legal</h2><a href="/impressum.html">Impressum</a><a href="/terms.html">Terms</a><a href="/privacy.html">Privacy</a><a href="/.well-known/security.txt">Security disclosure</a><a href="/contact.html">Contact</a></div>
 </div><div class="footer-base"><p>© 2026 Kionel · ${esc(seller)}</p>${luminaLink}</div>`;
@@ -2648,7 +2648,7 @@ for (const p of pages) {
       `<a href="/messdaten-offline-pc-lims.html"${current("messdaten-offline-pc-lims")}>Labor</a>` +
       `<a href="/ot-dateitransfer-ohne-usb.html"${current("ot-dateitransfer-ohne-usb")}>Industrie</a>` +
       `<a href="/excel-csv-fehler-pruefen.html"${current("excel-csv-fehler-pruefen")}>Excel-Prüfung</a>` +
-      '<a href="/pilot.html">Dienstleistungen (EN)</a><a href="/contact.html">Kontakt</a>' +
+      '<a href="/pilot.html">Dienstleistungen (EN)</a><a href="/contact.html">Kontakt</a><a class="ovra-switch" href="/ovra.html">Ovra</a>' +
       '<a class="button" href="/transfer.html">Kostenlos testen</a>'
     : en
     ? `<a href="/how-it-works.html"${current("how-it-works")}>How it works</a>` +
@@ -2658,10 +2658,10 @@ for (const p of pages) {
       `<a href="/pilot.html"${current("pilot")}>Services</a>` +
       `<a href="/guides.html"${current("guides")}>Guides</a>` +
       `<a href="/contact.html"${current("contact")}>Contact</a>` +
-      '<a class="button" href="/transfer.html">Start free</a>'
+      '<a class="ovra-switch" href="/ovra.html">Ovra</a><a class="button" href="/transfer.html">Start free</a>'
     : `<a href="/numune-karsilastirma.html"${current("numune-karsilastirma")}>Numune karşılaştırma</a>` +
       `<a href="/csv-aktarim-kontrolu.html"${current("csv-aktarim-kontrolu")}>CSV aktarım kontrolü</a>` +
-      `<a href="/pilot.html">Hizmetler</a><a href="/iletisim.html"${current("iletisim")}>İletişim</a>`;
+      `<a href="/pilot.html">Hizmetler</a><a href="/iletisim.html"${current("iletisim")}>İletişim</a><a class="ovra-switch" href="/ovra.html">Ovra</a>`;
   const html = `<!doctype html><html lang="${lang}"><head><meta charset="UTF-8">` +
     `<meta name="viewport" content="width=device-width,initial-scale=1">` +
     `<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">` +
