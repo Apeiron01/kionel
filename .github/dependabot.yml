@@ -10,8 +10,16 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    groups:
+      # codeql-action/init ve /analyze aynı sürümde olmalı; ayrı PR'lar CodeQL'i kırıyor.
+      actions:
+        patterns: ["*"]
   - package-ecosystem: gradle
     directory: /native/android
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    groups:
+      # AGP, Gradle sarmalayıcısı ve Kotlin eklentisi birlikte uyumlu olmalı; tek tek güncellemeler derlemeyi kırıyor.
+      android-toolchain:
+        patterns: ["*"]
