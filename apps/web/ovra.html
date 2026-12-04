@@ -1,0 +1,83 @@
+<!doctype html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer">
+<title>Ovra · Stop AI coding agents from passing by weakening the checks</title>
+<meta name="description" content="Ovra checks every pull request for deleted, skipped or weakened tests and switched-off CI steps, then runs the tests as they were before the change against the new code. A product from Kionel.">
+<link rel="icon" href="/ovra/logo.svg" type="image/svg+xml">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/source-serif-4-600-latin.woff2">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/ibm-plex-sans-400-latin.woff2">
+<link rel="stylesheet" href="/src/ovra.css">
+<!-- launch-meta --><meta name="robots" content="index,follow"><link rel="canonical" href="https://kionel.com/ovra.html"><!-- /launch-meta --></head><body data-page="ovra"><a class="skip" href="#main">Skip to content</a>
+<header>
+<a class="mark" href="/ovra.html"><img src="/ovra/logo.svg" alt="" width="34" height="34"><b>Ovra</b></a>
+<nav aria-label="Ovra"><a href="#how">How it works</a><a href="#plans">Free and Team</a><a href="#limits">Limits</a><a href="/contact.html">Contact</a><a class="back" href="/index.html">← Kionel</a></nav>
+</header>
+<main id="main">
+<section class="hero">
+<p class="eyebrow">AI coding agent safety</p>
+<h1>Your agent says the tests pass. Ovra checks whether it weakened them.</h1>
+<p class="lead">Coding agents sometimes make a task "pass" by deleting a test, skipping it, loosening an assertion or switching off a CI step. Their own run then says green. Ovra reviews every pull request for exactly that, and runs the tests <strong>as they were before the change</strong> against the new code.</p>
+<div class="actions"><a class="button" href="/contact.html">Become a design partner</a><a class="button ghost" href="#how">See how it works</a></div>
+<p class="status">Early access · working with a small number of teams</p>
+</section>
+
+<div class="cards">
+<section><p class="eyebrow">Integrity analysis</p><h3>What the change did to the checks</h3><p>Flags deleted or skipped tests, removed or weakened assertions, new suppressions, and edits to CI, hooks, agent settings or test configuration.</p></section>
+<section><p class="eyebrow">Frozen tests</p><h3>The old tests still run</h3><p>The tests from the base branch run against the new code in a separate copy. Changing the expected value in a test does not help the agent: the old test still runs.</p></section>
+<section><p class="eyebrow">Signed verdict</p><h3>Evidence, not a green tick</h3><p>Each verdict is recorded in an append-only, hash-chained journal with signed roots, an RFC 3161 timestamp and a copy kept outside the machine.</p></section>
+</div>
+
+<h2 id="how">How it works</h2>
+<ol class="steps">
+<li><strong>The test command comes from the base branch.</strong> It is read from the main branch, so a pull request cannot change what is run.</li>
+<li><strong>Integrity analysis</strong> compares the change with the base and lists every weakening it finds.</li>
+<li><strong>Frozen tests</strong> run the base branch's tests against the new code, in a separate copy.</li>
+<li><strong>Verdict:</strong> PASS only when there is no integrity finding and the frozen tests pass. If the tests could not run, the verdict is UNKNOWN, never PASS.</li>
+</ol>
+<div class="terminal" role="img" aria-label="Example verdict: a deleted assertion and a skipped test are found, the frozen tests fail, and the verdict is FAIL.">pull request #214 · base main
+  integrity   <span class="fail">assertion removed</span>   src/price.test.ts:41
+  integrity   <span class="fail">test skipped</span>        src/tax.test.ts:12
+  frozen      <span class="fail">2 of 118 failed</span>     (base tests vs new code)
+verdict       <span class="fail">FAIL</span>                 signed · journal seq 2041</div>
+
+<h2>Where it runs</h2>
+<div class="cards">
+<section><p class="eyebrow">Pull requests</p><h3>GitHub Action</h3><p>A verdict, the findings and a job summary on every pull request.</p></section>
+<section><p class="eyebrow">While the agent works</p><h3>Claude Code hooks</h3><p>Before a tool runs, Ovra can deny it or ask you; it never approves on its own. When the agent stops, the same verification runs and blocks once on a failure.</p></section>
+<section><p class="eyebrow">Stronger isolation</p><h3>Enforce mode</h3><p>The agent's container mounts the protected directory read-only, with no network and no Ovra keys. The only write path is Ovra's own enforcement process.</p></section>
+</div>
+
+<h2>Built to be checked</h2>
+<ul>
+<li>Signatures are hybrid ES256 and ML-DSA-65 (FIPS 204): both must verify, and removing the post-quantum signature is rejected.</li>
+<li>Records verify without us. Your code stays in your CI; only a 32-byte digest goes to the timestamp service.</li>
+<li>From the makers of <a href="/index.html">Kionel</a>, the verifiable file handover for isolated laboratory systems. Ovra reuses Kionel’s signing and timestamp code.</li>
+</ul>
+
+<h2 id="plans">Free and Team</h2>
+<table>
+<thead><tr><th></th><th>Free (AGPL)</th><th>Team (commercial)</th></tr></thead>
+<tbody>
+<tr><td>Per-pull-request verdict, findings, frozen tests, job summary</td><td class="y">yes</td><td class="y">yes</td></tr>
+<tr><td>Claude Code hooks (deny or ask, verify on stop)</td><td class="y">yes</td><td class="y">yes</td></tr>
+<tr><td>Team report across pull requests: rules, agents versus people, what the frozen tests caught, artefact hashes</td><td>—</td><td class="y">yes</td></tr>
+<tr><td>Offline licence; no data leaves your CI</td><td>—</td><td class="y">yes</td></tr>
+</tbody>
+</table>
+<p>Team pricing is set with design partners.</p>
+
+<h2 id="limits">Limits, stated</h2>
+<ul>
+<li>Pattern analysis misses semantic tricks, such as special-casing the exact test inputs.</li>
+<li>Frozen tests protect only the behaviour the existing tests cover.</li>
+<li>A legitimate change to tests or CI also fails until a person approves it.</li>
+<li>The false-positive rate on real repositories has not been measured yet.</li>
+<li>Frozen tests run the agent's code on your CI runner; use an isolated runner.</li>
+</ul>
+
+<section class="cta">
+<h2>Give your agents real access, with a check they cannot edit.</h2>
+<p>We are looking for teams of 5 to 50 developers whose agents touch real code, databases or APIs. Tell us how your agents work today.</p>
+<div class="actions"><a class="button" href="/contact.html">Become a design partner</a></div>
+</section>
+</main>
+<footer><span>Ovra is a Kionel product · © 2026 Kionel</span><a href="/index.html">Kionel</a><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a><a href="/impressum.html">Impressum</a></footer>
+</body></html>
