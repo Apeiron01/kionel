@@ -8,6 +8,7 @@
  */
 export * from "./session-v1.ts";
 export * from "./session-v2.ts";
+export * from "./session-v3.ts";
 export * from "./evidence.ts";
 export * from "./oneway.ts";
 export * from "./compress.ts";
