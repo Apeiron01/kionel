@@ -67,8 +67,8 @@ const HKDF_LABELS: Record<string, readonly string[]> = {
     "kionel/confirm", "kionel/content", "kionel/sas", "kionel/sas-emoji", "kionel/session",
   ],
   "packages/issue/src/session-v2.ts": [
-    "kionel/v2/confirm", "kionel/v2/content",
-    "kionel/v2/sas-digits", "kionel/v2/sas-symbols", "kionel/v2/session-id",
+    "kionel/v2/hybrid-confirm", "kionel/v2/hybrid-content",
+    "kionel/v2/hybrid-sas-digits", "kionel/v2/hybrid-sas-symbols", "kionel/v2/hybrid-session-id",
   ],
   "packages/issue/src/session-v3.ts": [
     "kionel/v3/confirm", "kionel/v3/content",

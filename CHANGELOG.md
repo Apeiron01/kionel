@@ -12,6 +12,10 @@
   kayıt özetini taşır. Kamerada v1 kabul edilmez. Sesle eşleşme klasik kalır ve
   arayüz bunu yazar. Tarayıcıda yerleşik ML-KEM (Chrome 158) varsa dışa
   aktarılamaz anahtarla kullanılır; teklif 100 sn'de bir tazelenir.
+- Güvenlik (4 Aralık 2026): kurumsal SDK el sıkışması (v2, ES256) da hibrit
+  X25519 + ML-KEM-768. Kayıt 236 bayt (ML-KEM özeti imzalı); SDK mesajı kayıt ‖
+  ML-KEM verisi: teklif 1420, cevap 1324 bayt. API aynı; eski 204 baytlık klasik
+  kayıt reddedilir. HKDF etiketleri `kionel/v2/hybrid-*`.
 
 - Güvenlik (16 Kasım 2026): iletişim ve zaman damgası gövdelerine akış sırasında
   bayt sınırı, iletişim formuna ayrıştırma öncesi hız kontrolü ve atomik D1 kotası

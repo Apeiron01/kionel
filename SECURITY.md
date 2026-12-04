@@ -24,7 +24,6 @@ Kuantum sonrası durum:
   dışa aktarılamaz anahtarla kullanılır; yoksa `@noble/post-quantum` (saf JS,
   yan kanal koruması iddiası yok). İki yolun çapraz uyumu tarayıcıda test edilir
   (`node tools/pq-browser/run.mjs`).
-- Kurumsal SDK el sıkışması (v2, ES256) henüz yalnız X25519'dur.
 - İmzalar (Ed25519/ES256) henüz kuantum sonrası değildir; uzun ömürlü kanıt
   için hibrit imza ayrı iştir.
 
