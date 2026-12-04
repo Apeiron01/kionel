@@ -6,8 +6,12 @@
   geçti. İçerik anahtarı X25519 ve ML-KEM-768 sırlarının ikisinden türetiliyor;
   biri kırılsa da öteki koruyor. Alıcı kartı v2 (ML-KEM anahtarı taşıyor), zarf
   `KIONEL-1WAY-V3` (+1088 bayt). Eski kart ve zarf reddediliyor: alıcıda yeni
-  kart üretilip gönderen cihaza bir kez yeniden yüklenmeli. Kameralı el sıkışma
-  henüz yalnız X25519.
+  kart üretilip gönderen cihaza bir kez yeniden yüklenmeli.
+- Güvenlik (4 Aralık 2026): kameralı eşleşme el sıkışma v3'e geçti (X25519 +
+  ML-KEM-768). ML-KEM verisi parçalı QR karelerinde döngüyle gösterilir; imzalı
+  kayıt özetini taşır. Kamerada v1 kabul edilmez. Sesle eşleşme klasik kalır ve
+  arayüz bunu yazar. Tarayıcıda yerleşik ML-KEM (Chrome 158) varsa dışa
+  aktarılamaz anahtarla kullanılır; teklif 100 sn'de bir tazelenir.
 
 - Güvenlik (16 Kasım 2026): iletişim ve zaman damgası gövdelerine akış sırasında
   bayt sınırı, iletişim formuna ayrıştırma öncesi hız kontrolü ve atomik D1 kotası

@@ -7,6 +7,9 @@ import {
   LtDecoder,
   decodeAck,
   decodeHandshakeControl,
+  encodeHandshakeParts,
+  HandshakeAssembler,
+  isHandshakePart,
   decodeFrame as parseFrame,
   encodeAck,
   encodeHandshakeControl,
@@ -42,8 +45,12 @@ import {
 } from "@kionel/crypto";
 import {
   answerOffer,
+  answerOfferV3,
   createOffer,
+  createOfferV3,
   finishOffer,
+  finishOfferV3,
+  type PendingV3,
   issueAuditEntry,
   issueDispatch,
   issueQualificationEvidence,
@@ -197,6 +204,22 @@ const LOCAL_CAPABILITIES: SessionCapabilities = {
   arq: true,
   resume: true,
 };
+
+/**
+ * Kameralı eşleşme v3 (X25519 + ML-KEM-768) parçalı karelerle gider: ekran
+ * parçaları döngüyle gösterir, kamera sıradan bağımsız toplar. 300 ms: 8 parça
+ * ~2,4 sn'de bir tur; tek kare kaçarsa sonraki turda gelir.
+ */
+const HANDSHAKE_FRAME_MS = 300;
+function cycleFrames(canvas: HTMLCanvasElement, frames: Uint8Array[]): () => void {
+  let index = 0;
+  const draw = () => drawFrame(canvas, frames[index++ % frames.length], { version: 10 });
+  draw();
+  const timer = window.setInterval(draw, HANDSHAKE_FRAME_MS);
+  return () => window.clearInterval(timer);
+}
+const PAIRING_PQ = "Pairing: post-quantum hybrid (X25519 + ML-KEM-768).";
+const PAIRING_CLASSIC = "Pairing by sound is classical X25519 only: not protected against a future quantum computer. Use camera pairing for long-lived secrets.";
 
 // ---- ürün profilleri --------------------------------------------------------
 type ProductProfile = DispatchContext["profile"] & TransferProductProfile;
@@ -889,23 +912,48 @@ const selectDemo = () => selectPayload("kionel-demo-numune.csv", new TextEncoder
  * Sesle gelen teklif ham kayıttır (yetenek bloğu taşımaz); böylece iki uç
  * kendiliğinden tek yönlü fountain'e düşer — kamerasız gönderen ACK okuyamaz.
  */
+const offerParts = new HandshakeAssembler(ControlKind.Offer);
+let stopReplyCycle: (() => void) | undefined;
+
 async function answerReceiverOffer(bytes: Uint8Array, bySound = false): Promise<void> {
-  const control = decodeHandshakeControl(bytes);
-  const offer = control?.kind === ControlKind.Offer ? control.record : bytes;
-  const { reply, session } = await answerOffer(await identityPromise, owned(offer));
+  let session: Session;
+  let control: ReturnType<typeof decodeHandshakeControl>;
+  stopReplyCycle?.();
+  stopReplyCycle = undefined;
+  if (bySound) {
+    // Ses kanalı ~40 bayt/sn: 1,2 KB'lık ML-KEM anahtarını taşımaz. Ses yolu bilerek klasik v1.
+    control = decodeHandshakeControl(bytes);
+    const offer = control?.kind === ControlKind.Offer ? control.record : bytes;
+    const answered = await answerOffer(await identityPromise, owned(offer));
+    session = answered.session;
+    const replyWire = control
+      ? encodeHandshakeControl({ kind: ControlKind.Reply, record: answered.reply, capabilities: LOCAL_CAPABILITIES })
+      : answered.reply;
+    drawFrame(sendCanvas, replyWire, { version: 10 });
+  } else {
+    // Kamerada yalnız v3 kabul edilir: tek karelik v1 teklifi reddedilir (sürüm düşürme yok).
+    if (!isHandshakePart(bytes)) throw new Error("not a Kionel v3 pairing frame");
+    const got = offerParts.add(bytes);
+    if (!got) {
+      const { have, total } = offerParts.progress();
+      if (total) $("send-stats").textContent = `Reading the receiver's pairing code… ${have}/${total}`;
+      throw new Error("more pairing frames needed");
+    }
+    control = got.control;
+    const answered = await answerOfferV3(await identityPromise, owned(got.control.record), owned(got.extra));
+    session = answered.session;
+    stopReplyCycle = cycleFrames(sendCanvas, encodeHandshakeParts(
+      { kind: ControlKind.Reply, record: answered.reply, capabilities: LOCAL_CAPABILITIES }, answered.kem));
+  }
   senderSession = session;
   pairedBySound = bySound;
   senderNegotiated = negotiateCapabilities(LOCAL_CAPABILITIES, control?.capabilities);
-  const replyWire = control
-    ? encodeHandshakeControl({ kind: ControlKind.Reply, record: reply, capabilities: LOCAL_CAPABILITIES })
-    : reply;
-  drawFrame(sendCanvas, replyWire, { version: 10 });
   sendVideo.hidden = true;
   sendCanvas.hidden = false;
   $("send-hint").hidden = true;
   showSas($("send-sas"), session);
   $("send-confirm").hidden = false;
-  $("send-stats").textContent = `${bySound ? "Paired by sound. " : ""}Show the reply QR to the receiver, then compare the codes.\nChannel: ${senderNegotiated.arq ? "duplex ARQ" : "simplex fountain"}${identityNotice()}`;
+  $("send-stats").textContent = `${bySound ? "Paired by sound. " : ""}Show the reply QR to the receiver, then compare the codes.\nChannel: ${senderNegotiated.arq ? "duplex ARQ" : "simplex fountain"}\n${bySound ? PAIRING_CLASSIC : PAIRING_PQ}${identityNotice()}`;
 }
 
 async function selectPayload(name: string, data: Bytes): Promise<void> {
@@ -1479,6 +1527,8 @@ $("send-confirm").onclick = async () => {
   if (!requireContext()) return;
   if (!(await flashingAccepted())) return;
   try {
+    stopReplyCycle?.();
+    stopReplyCycle = undefined;
     $("send-confirm").hidden = true;
     $("send-sas").hidden = true;
     const dispatch = await sealAndSend(selected);
@@ -1916,6 +1966,8 @@ function startSending(content: Uint8Array, label: string, done?: SendCompletion,
       const { seed, payload } = nextBlock();
       batch.push(encodeFrame({ type: FrameType.Data, sessionId, seed, totalBytes: content.length, blockSize, payload }));
     }
+    // Eşleşme döngüsü bu kanvasa çizmeye devam etmesin.
+    stopReplyCycle?.(); stopReplyCycle = undefined;
     drawFrames(sendCanvas, batch, { version });
     sent += batch.length;
     if (done && sent >= done.frameBudget) {
@@ -1958,7 +2010,25 @@ $("send-stop").onclick = () => {
 const recvVideo = $<HTMLVideoElement>("recv-video");
 const offerCanvas = $<HTMLCanvasElement>("offer-qr");
 let receiverIdentity: Identity;
-let pendingOffer: Pending;
+/** Ses yolu (klasik v1) için; yalnız "Pair by sound" basılınca dolar. */
+let pendingOffer: Pending | undefined;
+let pendingOfferV3: PendingV3 | undefined;
+let stopOfferCycle: (() => void) | undefined;
+const replyParts = new HandshakeAssembler(ControlKind.Reply);
+let receiverPairedPq = false;
+
+/** Kameralı eşleşme teklifi: v3, parçalı karelerle döngüde. */
+async function showOfferV3(): Promise<void> {
+  const created = await createOfferV3(receiverIdentity);
+  pendingOfferV3 = created.pending;
+  stopOfferCycle?.();
+  stopOfferCycle = cycleFrames(offerCanvas, encodeHandshakeParts(
+    { kind: ControlKind.Offer, record: created.offer, capabilities: LOCAL_CAPABILITIES }, created.kem));
+  // Teklif iki dakika geçerli (MAX_V3_RECORD_AGE_MS): eşleşme olana kadar tazelenir.
+  window.clearTimeout(offerRefresh);
+  offerRefresh = window.setTimeout(() => { if (!receiverSession && stopOfferCycle) void showOfferV3(); }, 100_000);
+}
+let offerRefresh: number | undefined;
 let receiverSession: Session | undefined;
 let receiverNegotiated: NegotiatedCapabilities | undefined;
 let receiverConfirmed = false;
@@ -2076,9 +2146,24 @@ async function onReceiverFrame(bytes: Uint8Array, captured: number, decodeMs: nu
         return false;
       }
       try {
-        const control = decodeHandshakeControl(bytes);
-        const reply = control?.kind === ControlKind.Reply ? control.record : bytes;
-        receiverSession = await finishOffer(pendingOffer, owned(reply));
+        let control: ReturnType<typeof decodeHandshakeControl>;
+        if (isHandshakePart(bytes)) {
+          const got = replyParts.add(bytes);
+          if (!got) return false;
+          if (!pendingOfferV3) throw new Error("no camera offer is waiting");
+          control = got.control;
+          receiverSession = await finishOfferV3(pendingOfferV3, owned(got.control.record), owned(got.extra));
+          receiverPairedPq = true;
+        } else {
+          // Tek karelik v1 cevabı yalnız sesle verilmiş v1 teklifine uyar; o yoksa reddedilir.
+          if (!pendingOffer) throw new Error("no sound offer is waiting");
+          control = decodeHandshakeControl(bytes);
+          const reply = control?.kind === ControlKind.Reply ? control.record : bytes;
+          receiverSession = await finishOffer(pendingOffer, owned(reply));
+          receiverPairedPq = false;
+        }
+        stopOfferCycle?.();
+        stopOfferCycle = undefined;
         receiverNegotiated = negotiateCapabilities(LOCAL_CAPABILITIES, control?.capabilities);
         if (stopSoundPlay) {
           endSoundPlay();
@@ -2090,7 +2175,7 @@ async function onReceiverFrame(bytes: Uint8Array, captured: number, decodeMs: nu
         offerCanvas.hidden = true;
         showSas($("recv-sas"), receiverSession);
         $("recv-confirm").hidden = false;
-        $("recv-stats").textContent = `Handshake complete. Compare the codes.\nChannel: ${receiverNegotiated.arq ? "duplex ARQ" : "simplex fountain"}`;
+        $("recv-stats").textContent = `Handshake complete. Compare the codes.\nChannel: ${receiverNegotiated.arq ? "duplex ARQ" : "simplex fountain"}\n${receiverPairedPq ? PAIRING_PQ : PAIRING_CLASSIC}`;
       } catch {
         // Cevap kaydı olmayan kareyi beklemeye devam et.
       }
@@ -2177,13 +2262,7 @@ async function startReceiver(): Promise<void> {
   recvTimer.arm();
   try {
     receiverIdentity = await identityPromise;
-    const created = await createOffer(receiverIdentity);
-    pendingOffer = created.pending;
-    drawFrame(offerCanvas, encodeHandshakeControl({
-      kind: ControlKind.Offer,
-      record: created.offer,
-      capabilities: LOCAL_CAPABILITIES,
-    }), { version: 10 });
+    await showOfferV3();
     $("recv-stats").textContent = `Offer ready. Show the sender's reply QR to the camera.${identityNotice()}`;
 
     oneWayKey = await readStored<ReceiverKey>(RECEIVER_KEY_ID).catch(() => undefined);
@@ -2648,13 +2727,10 @@ $("sound-play").onclick = async () => {
   try {
     // Yeni teklif: sayfa açıldığında üretilen teklif iki dakikayı çoktan geçmiş olabilir.
     receiverIdentity = await identityPromise;
+    // Ses yolu klasik v1 teklifi çalar; ekrandaki kameralı teklif (v3) de tazelenir.
     const created = await createOffer(receiverIdentity);
     pendingOffer = created.pending;
-    drawFrame(offerCanvas, encodeHandshakeControl({
-      kind: ControlKind.Offer,
-      record: created.offer,
-      capabilities: LOCAL_CAPABILITIES,
-    }), { version: 10 });
+    await showOfferV3();
     // Cevap QR'ını bu kamera okuyacak; kayıt modunda kapalıysa açılır.
     if (receiverPaused) setReceiverPaused(false);
     stopSoundPlay = await playSound(created.offer);
@@ -3553,6 +3629,8 @@ function drawReceiverAck(decoder: LtDecoder, decodeMs: number): void {
     payload,
   });
   if (wire.length > frameBytes(27)) return; // fountain fallback akışı tamamlamaya devam eder
+  // Eşleşme döngüsü bu kanvasa çizmeye devam etmesin.
+  stopOfferCycle?.(); stopOfferCycle = undefined;
   drawFrame(offerCanvas, wire, { version: 27 });
   offerCanvas.hidden = false;
   lastAckAt = performance.now();
@@ -3649,6 +3727,8 @@ async function finishReceive(received: Uint8Array): Promise<void> {
     } else if (!qualificationEnabled && isBusiness()) {
       const receiptWire = new TextEncoder().encode(JSON.stringify(receipt));
       if (receiptWire.length > frameBytes(27)) throw new Error("the receipt exceeds QR capacity");
+      // Eşleşme döngüsü bu kanvasa çizmeye devam etmesin.
+      stopOfferCycle?.(); stopOfferCycle = undefined;
       drawFrame(offerCanvas, receiptWire, { version: 27 });
       offerCanvas.hidden = false;
       recvVideo.hidden = true;

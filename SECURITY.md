@@ -12,12 +12,21 @@ değiştirme ve ortadaki-adam saldırılarına karşı koruma sağlar. Ele geçi
 cihaz, ekran kaydedici, fiziksel zorlama ve anahtarın gerçek kişi/kuruma bağlanması
 protokol kapsamı dışındadır. Ayrıntılar [THREAT-MODEL.md](THREAT-MODEL.md)'dedir.
 
-Kuantum sonrası durum: kamerasız aktarım hibrittir (yukarıda). Kameralı el
-sıkışmanın kaydı yalnız X25519 ile korunur; ileride büyük bir kuantum bilgisayarı
-kaydedilmiş bir oturumu açabilir. ML-KEM eklemek el sıkışma QR'ını 204 bayttan
-~1,3 KB'a çıkarır (tek kare yetmez); bu, ayrı bir protokol sürümü (v3) olarak
-planlanmıştır. Uzun süre gizli kalması gereken içerik için şimdilik kamerasız
-kartlı yolu kullanın.
+Kuantum sonrası durum:
+- Kamerasız (kartlı) aktarım ve kameralı eşleşme (el sıkışma v3) hibrittir:
+  X25519 + ML-KEM-768. v3'te imzalı kayıt 202 bayt kalır ve ML-KEM malzemesinin
+  SHA-256 özetini taşır; 1184/1088 baytlık ML-KEM verisi 200 baytlık parçalı QR
+  karelerinde döngüyle gösterilir. Kamerada tek karelik v1 teklifi/cevabı kabul
+  edilmez (sürüm düşürme yok).
+- **Sesle eşleşme klasik kalır (yalnız X25519).** Ses kanalı ~40 bayt/sn'dir;
+  1,2 KB'lık ML-KEM anahtarı ~30 sn ek çalma ister. Arayüz bunu eşleşmede açıkça yazar.
+- ML-KEM, tarayıcıda yerleşik WebCrypto varsa (ölçüldü: Chrome 158) oradan,
+  dışa aktarılamaz anahtarla kullanılır; yoksa `@noble/post-quantum` (saf JS,
+  yan kanal koruması iddiası yok). İki yolun çapraz uyumu tarayıcıda test edilir
+  (`node tools/pq-browser/run.mjs`).
+- Kurumsal SDK el sıkışması (v2, ES256) henüz yalnız X25519'dur.
+- İmzalar (Ed25519/ES256) henüz kuantum sonrası değildir; uzun ömürlü kanıt
+  için hibrit imza ayrı iştir.
 
 ## Uygulanan kontroller
 
@@ -25,7 +34,7 @@ kartlı yolu kullanın.
 - Kamerasız (alıcı kartlı) aktarımda hibrit X25519 + ML-KEM-768 (FIPS 203):
   kaydedilen akışın ileride kuantum bilgisayarla açılmasına karşı. Kart v2 ve
   zarf V3; yalnız X25519 kullanan eski kart (v1) ve zarf (V2) reddedilir.
-  Kameralı el sıkışma (v1/v2) henüz yalnız X25519'dur; bkz. güvenlik sınırı.
+  Kameralı eşleşme de hibrittir (el sıkışma v3); sesle eşleşme klasik kalır.
 - AES-256-GCM içerik gizliliği ve bütünlüğü.
 - Ed25519 ile teklif, cevap, sevk, teslim ve audit kaydı imzaları.
 - Altı hane ve beş sembolden bağımsız türetilen iki SAS faktörü.

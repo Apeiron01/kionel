@@ -89,9 +89,9 @@ describe("kuantum sonrası hibrit (X25519 + ML-KEM-768)", () => {
     const { key, wire } = await sealFor();
     const other = await createReceiverKey();
     // X25519 anahtarı doğru, ML-KEM tohumu yanlış: "X25519 kırıldı" senaryosu.
-    await expect(openOneWay({ ...key, kemSeed: other.kemSeed }, wire)).rejects.toThrow(/different receiver card/);
+    await expect(openOneWay({ ...key, kem: other.kem }, wire)).rejects.toThrow(/different receiver card/);
     // ML-KEM doğru, X25519 yanlış: "ML-KEM kırıldı" senaryosu.
-    await expect(openOneWay({ ...other, kemSeed: key.kemSeed }, wire)).rejects.toThrow(/different receiver card/);
+    await expect(openOneWay({ ...other, kem: key.kem, kemPub: key.kemPub }, wire)).rejects.toThrow(/different receiver card/);
     expect((await openOneWay(key, wire)).name).toBe("a.txt");
   });
 
