@@ -166,3 +166,35 @@ describe("sesle teslim makbuzu", () => {
     expect(() => packSoundReceipt({ session: 1, at: new Date().toISOString(), signature: new Uint8Array(10) })).toThrow();
   });
 });
+
+describe("kuantuma dayanıklı sesle eşleşme (v3 parçaları sırayla, döngüde)", () => {
+  it("parçalar arka arkaya çalınır; turun ortasından dinleyen tüm parçaları toplar ve teklif kabul edilir", async () => {
+    const { ControlKind, HandshakeAssembler, encodeHandshakeParts } = await import("@kionel/core");
+    const { answerOfferV3, createOfferV3 } = await import("@kionel/issue");
+    const created = await createOfferV3(await createIdentity());
+    const capabilities = { v: 1 as const, transports: ["qr-v1"], maxFrameBytes: 1465, maxFps: 30, duplex: true, arq: true, resume: true };
+    const parts = encodeHandshakeParts({ kind: ControlKind.Offer, record: created.offer, capabilities }, created.kem);
+    expect(Math.max(...parts.map((part) => part.length))).toBeLessThanOrEqual(SOUND_MAX_BYTES);
+
+    const rate = 48000;
+    const round = parts.map((part) => soundSamples(part, rate));
+    const roundLength = round.reduce((total, part) => total + part.length, 0);
+    expect(roundLength / rate).toBeLessThan(60); // arayüz "yaklaşık 50 saniye" der; teklif 120 sn geçerli
+    // playSound'un yaptığı gibi: parçalar bitişik, tur iki kez; dinleme turun %40'ından başlar.
+    const loop = new Float32Array(roundLength * 2);
+    let offset = 0;
+    for (let turn = 0; turn < 2; turn++) for (const part of round) { loop.set(part, offset); offset += part.length; }
+    const heardSignal = channel(loop.subarray(Math.floor(roundLength * 0.4)), rate, { noise: 0.05, seed: 11 });
+
+    const receiver = new SoundReceiver(rate);
+    const assembler = new HandshakeAssembler(ControlKind.Offer);
+    let got: ReturnType<typeof assembler.add> = null;
+    for (let at = 0; at < heardSignal.length && !got; at += 4096) {
+      const frame = receiver.push(heardSignal.subarray(at, at + 4096));
+      if (frame) got = assembler.add(frame);
+    }
+    expect(got).not.toBeNull();
+    const answered = await answerOfferV3(await createIdentity(), new Uint8Array(got!.control.record), new Uint8Array(got!.extra));
+    expect(answered.session.sas).toMatch(/^\d{6}$/);
+  }, 60_000);
+});

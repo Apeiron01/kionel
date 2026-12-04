@@ -18,8 +18,9 @@ Kuantum sonrası durum:
   SHA-256 özetini taşır; 1184/1088 baytlık ML-KEM verisi 200 baytlık parçalı QR
   karelerinde döngüyle gösterilir. Kamerada tek karelik v1 teklifi/cevabı kabul
   edilmez (sürüm düşürme yok).
-- **Sesle eşleşme klasik kalır (yalnız X25519).** Ses kanalı ~40 bayt/sn'dir;
-  1,2 KB'lık ML-KEM anahtarı ~30 sn ek çalma ister. Arayüz bunu eşleşmede açıkça yazar.
+- **Sesle eşleşme varsayılan olarak klasiktir (yalnız X25519, ~6 sn).** Ses kanalı
+  ~40 bayt/sn'dir. Alıcıda "Quantum-safe" işaretlenirse v3 teklifi parçalar halinde
+  sesle çalınır (tur ~46 sn) ve eşleşme hibrit olur. Arayüz hangisinin kullanıldığını yazar.
 - ML-KEM, tarayıcıda yerleşik WebCrypto varsa (ölçüldü: Chrome 158) oradan,
   dışa aktarılamaz anahtarla kullanılır; yoksa `@noble/post-quantum` (saf JS,
   yan kanal koruması iddiası yok). İki yolun çapraz uyumu tarayıcıda test edilir

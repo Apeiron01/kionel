@@ -12,6 +12,9 @@
   kayıt özetini taşır. Kamerada v1 kabul edilmez. Sesle eşleşme klasik kalır ve
   arayüz bunu yazar. Tarayıcıda yerleşik ML-KEM (Chrome 158) varsa dışa
   aktarılamaz anahtarla kullanılır; teklif 100 sn'de bir tazelenir.
+- Sesle eşleşmeye isteğe bağlı kuantuma dayanıklı mod: alıcıda "Quantum-safe"
+  işaretlenince kameradaki v3 teklif parçaları sesle sırayla çalınır (tur ~46 sn);
+  gönderen cevabı parçalı QR döngüsüyle verir. Varsayılan klasik ses yolu (~6 sn) aynı.
 - Güvenlik (4 Aralık 2026): kurumsal SDK el sıkışması (v2, ES256) da hibrit
   X25519 + ML-KEM-768. Kayıt 236 bayt (ML-KEM özeti imzalı); SDK mesajı kayıt ‖
   ML-KEM verisi: teklif 1420, cevap 1324 bayt. API aynı; eski 204 baytlık klasik

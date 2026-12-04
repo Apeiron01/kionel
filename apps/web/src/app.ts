@@ -219,7 +219,7 @@ function cycleFrames(canvas: HTMLCanvasElement, frames: Uint8Array[]): () => voi
   return () => window.clearInterval(timer);
 }
 const PAIRING_PQ = "Pairing: post-quantum hybrid (X25519 + ML-KEM-768).";
-const PAIRING_CLASSIC = "Pairing by sound is classical X25519 only: not protected against a future quantum computer. Use camera pairing for long-lived secrets.";
+const PAIRING_CLASSIC = "Pairing by sound is classical X25519 only: not protected against a future quantum computer. For long-lived secrets tick \"Quantum-safe\" on the receiver before Pair by sound, or use camera pairing.";
 
 // ---- ürün profilleri --------------------------------------------------------
 type ProductProfile = DispatchContext["profile"] & TransferProductProfile;
@@ -909,8 +909,10 @@ const selectDemo = () => selectPayload("kionel-demo-numune.csv", new TextEncoder
 /**
  * Alıcının teklifini cevaplar ve cevap QR'ını gösterir. Teklif kamerayla
  * okunmuş da olabilir, mikrofonla duyulmuş da: kayıt aynıdır, doğrulaması da.
- * Sesle gelen teklif ham kayıttır (yetenek bloğu taşımaz); böylece iki uç
+ * Sesle gelen v1 teklifi ham kayıttır (yetenek bloğu taşımaz); böylece iki uç
  * kendiliğinden tek yönlü fountain'e düşer — kamerasız gönderen ACK okuyamaz.
+ * Sesle gelen v3 parçaları (alıcıda "Quantum-safe") kameradakiyle aynı yoldan
+ * birleşir; cevap yine parçalı QR döngüsüdür.
  */
 const offerParts = new HandshakeAssembler(ControlKind.Offer);
 let stopReplyCycle: (() => void) | undefined;
@@ -920,8 +922,9 @@ async function answerReceiverOffer(bytes: Uint8Array, bySound = false): Promise<
   let control: ReturnType<typeof decodeHandshakeControl>;
   stopReplyCycle?.();
   stopReplyCycle = undefined;
-  if (bySound) {
-    // Ses kanalı ~40 bayt/sn: 1,2 KB'lık ML-KEM anahtarını taşımaz. Ses yolu bilerek klasik v1.
+  const pq = isHandshakePart(bytes);
+  if (bySound && !pq) {
+    // Klasik ses yolu (v1): ~6 sn. Kuantuma dayanıklı ses yolu v3 parçalarıyla gelir (~50 sn tur).
     control = decodeHandshakeControl(bytes);
     const offer = control?.kind === ControlKind.Offer ? control.record : bytes;
     const answered = await answerOffer(await identityPromise, owned(offer));
@@ -932,11 +935,11 @@ async function answerReceiverOffer(bytes: Uint8Array, bySound = false): Promise<
     drawFrame(sendCanvas, replyWire, { version: 10 });
   } else {
     // Kamerada yalnız v3 kabul edilir: tek karelik v1 teklifi reddedilir (sürüm düşürme yok).
-    if (!isHandshakePart(bytes)) throw new Error("not a Kionel v3 pairing frame");
+    if (!pq) throw new Error("not a Kionel v3 pairing frame");
     const got = offerParts.add(bytes);
     if (!got) {
       const { have, total } = offerParts.progress();
-      if (total) $("send-stats").textContent = `Reading the receiver's pairing code… ${have}/${total}`;
+      if (total) $("send-stats").textContent = `${bySound ? "Hearing" : "Reading"} the receiver's pairing code… ${have}/${total}`;
       throw new Error("more pairing frames needed");
     }
     control = got.control;
@@ -953,7 +956,7 @@ async function answerReceiverOffer(bytes: Uint8Array, bySound = false): Promise<
   $("send-hint").hidden = true;
   showSas($("send-sas"), session);
   $("send-confirm").hidden = false;
-  $("send-stats").textContent = `${bySound ? "Paired by sound. " : ""}Show the reply QR to the receiver, then compare the codes.\nChannel: ${senderNegotiated.arq ? "duplex ARQ" : "simplex fountain"}\n${bySound ? PAIRING_CLASSIC : PAIRING_PQ}${identityNotice()}`;
+  $("send-stats").textContent = `${bySound ? "Paired by sound. " : ""}Show the reply QR to the receiver, then compare the codes.\nChannel: ${senderNegotiated.arq ? "duplex ARQ" : "simplex fountain"}\n${pq ? PAIRING_PQ : PAIRING_CLASSIC}${identityNotice()}`;
 }
 
 async function selectPayload(name: string, data: Bytes): Promise<void> {
@@ -1138,6 +1141,13 @@ $("sound-listen").onclick = async () => {
           status.textContent = "Heard the receiver. The microphone is off again.";
           notify("Paired by sound. Show the reply code on this screen to the receiver's camera, then compare the codes on both screens.", "ok");
         } catch (error) {
+          // Kuantuma dayanıklı teklif birkaç ses çerçevesidir: eksik parça hata değil, ilerlemedir.
+          if ((error as Error).message === "more pairing frames needed") {
+            const { have, total } = offerParts.progress();
+            holdMessageUntil = performance.now() + 8000;
+            status.textContent = `Hearing the receiver's quantum-safe offer: part ${have} of ${total}. Keep the devices still.`;
+            return;
+          }
           holdMessageUntil = performance.now() + 8000;
           status.textContent = `A pairing sound was heard, but it was not accepted: ${offerProblem(error)}. Still listening.`;
           notify(status.textContent, "warn");
@@ -2017,16 +2027,19 @@ let stopOfferCycle: (() => void) | undefined;
 const replyParts = new HandshakeAssembler(ControlKind.Reply);
 let receiverPairedPq = false;
 
-/** Kameralı eşleşme teklifi: v3, parçalı karelerle döngüde. */
-async function showOfferV3(): Promise<void> {
+/** Kameralı eşleşme teklifi: v3, parçalı karelerle döngüde. Parçalar sesle de çalınabilir. */
+async function showOfferV3(): Promise<Uint8Array[]> {
   const created = await createOfferV3(receiverIdentity);
   pendingOfferV3 = created.pending;
   stopOfferCycle?.();
-  stopOfferCycle = cycleFrames(offerCanvas, encodeHandshakeParts(
-    { kind: ControlKind.Offer, record: created.offer, capabilities: LOCAL_CAPABILITIES }, created.kem));
+  const parts = encodeHandshakeParts(
+    { kind: ControlKind.Offer, record: created.offer, capabilities: LOCAL_CAPABILITIES }, created.kem);
+  stopOfferCycle = cycleFrames(offerCanvas, parts);
   // Teklif iki dakika geçerli (MAX_V3_RECORD_AGE_MS): eşleşme olana kadar tazelenir.
   window.clearTimeout(offerRefresh);
-  offerRefresh = window.setTimeout(() => { if (!receiverSession && stopOfferCycle) void showOfferV3(); }, 100_000);
+  // Sesle çalınan teklif tazelenmez: ses 90 sn'de durur, teklif 120 sn geçerli.
+  offerRefresh = window.setTimeout(() => { if (!receiverSession && stopOfferCycle && !stopSoundPlay) void showOfferV3(); }, 100_000);
+  return parts;
 }
 let offerRefresh: number | undefined;
 let receiverSession: Session | undefined;
@@ -2727,13 +2740,16 @@ $("sound-play").onclick = async () => {
   try {
     // Yeni teklif: sayfa açıldığında üretilen teklif iki dakikayı çoktan geçmiş olabilir.
     receiverIdentity = await identityPromise;
-    // Ses yolu klasik v1 teklifi çalar; ekrandaki kameralı teklif (v3) de tazelenir.
-    const created = await createOffer(receiverIdentity);
-    pendingOffer = created.pending;
-    await showOfferV3();
+    // Ekrandaki kameralı teklif (v3) tazelenir. "Quantum-safe" işaretliyse aynı v3
+    // parçaları sesle çalınır (~50 sn tur); değilse klasik v1 teklifi (~6 sn).
+    const quantumSafe = $<HTMLInputElement>("sound-pq").checked;
+    const v3Parts = await showOfferV3();
+    const created = quantumSafe ? undefined : await createOffer(receiverIdentity);
+    pendingOffer = created?.pending;
+    const played = created ? [created.offer] : v3Parts;
     // Cevap QR'ını bu kamera okuyacak; kayıt modunda kapalıysa açılır.
     if (receiverPaused) setReceiverPaused(false);
-    stopSoundPlay = await playSound(created.offer);
+    stopSoundPlay = await playSound(played);
     $("sound-play").hidden = true;
     $("sound-stop").hidden = false;
     soundPlayTimer = window.setTimeout(() => {
@@ -2741,7 +2757,8 @@ $("sound-play").onclick = async () => {
       note.textContent = "The sound stopped after 90 seconds, because a pairing offer is only valid for two minutes. Press Pair by sound again for a new one.";
       notify(note.textContent, "warn");
     }, SOUND_PLAY_MS);
-    note.textContent = `Playing, about ${Math.ceil(soundSeconds(created.offer.length))} seconds per round, repeating. Turn the volume up and hold this device's ` +
+    const round = Math.ceil(played.reduce((total, frame) => total + soundSeconds(frame.length), 0));
+    note.textContent = `Playing${quantumSafe ? " the quantum-safe offer" : ""}, about ${round} seconds per round, repeating. Turn the volume up and hold this device's ` +
       "speaker near the sending PC's microphone. When the PC shows a reply code, point this camera at it.";
     notify("Playing the pairing sound. The sending PC must be listening (\"Listen for the receiver\").", "ok");
   } catch (error) {
