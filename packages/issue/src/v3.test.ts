@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it, vi } from "vitest";
-import { ml_kem768 } from "@noble/post-quantum/ml-kem.js";
+import { kemDecap } from "./pq-kem.ts";
 import { createIdentity, type Bytes } from "@kionel/crypto";
 import { ControlKind, HandshakeAssembler, encodeHandshakeParts, type SessionCapabilities } from "@kionel/core";
 import { answerOfferV3, createOfferV3, finishOfferV3 } from "./session-v3.ts";
 
-// Kütüphane nesnesi dondurulmuş: tek testte ML-KEM sırrını bozabilmek için sarmalanır.
-vi.mock("@noble/post-quantum/ml-kem.js", async (original) => {
-  const real = (await original<typeof import("@noble/post-quantum/ml-kem.js")>()).ml_kem768;
-  return { ml_kem768: { ...real, decapsulate: vi.fn(real.decapsulate) } };
+// ML-KEM sırrını tek testte bozabilmek için adaptör sarmalanır (yerleşik ve noble yolunda aynı).
+vi.mock("./pq-kem.ts", async (original) => {
+  const real = await original<typeof import("./pq-kem.ts")>();
+  return { ...real, kemDecap: vi.fn(real.kemDecap) };
 });
 
 const flip = (b: Uint8Array, at: number) => { const c = b.slice(); c[at] ^= 1; return c; };
@@ -53,7 +53,7 @@ describe("v3 hibrit el sıkışma (X25519 + ML-KEM-768)", () => {
 
   it("ML-KEM sırrı anahtara gerçekten girer: X25519 doğru, KEM sırrı yanlışsa anahtar teyidi düşer", async () => {
     const { o, a } = await pair();
-    vi.mocked(ml_kem768.decapsulate).mockImplementationOnce(() => new Uint8Array(32));
+    vi.mocked(kemDecap).mockResolvedValueOnce(new Uint8Array(32));
     await expect(finishOfferV3(o.pending, a.reply, a.kem)).rejects.toThrow(/anahtar teyidi/);
   });
 

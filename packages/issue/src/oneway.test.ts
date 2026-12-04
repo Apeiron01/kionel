@@ -1,16 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it, vi } from "vitest";
-import { ml_kem768 } from "@noble/post-quantum/ml-kem.js";
+import { kemDecap } from "./pq-kem.ts";
 import { createIdentity, verifyDispatch, type Bytes } from "@kionel/crypto";
 import {
   createReceiverKey, createTransferCode, formatTransferCode, isCodeWire, isHybridReceiverKey, issueReceiverCard, normalizeTransferCode,
   openOneWay, openWithCode, sealOneWay, sealWithCode, verifyReceiverCard,
 } from "./oneway.ts";
 
-// Kütüphane nesnesi dondurulmuş: tek testte ML-KEM sırrını bozabilmek için sarmalanır.
-vi.mock("@noble/post-quantum/ml-kem.js", async (original) => {
-  const real = (await original<typeof import("@noble/post-quantum/ml-kem.js")>()).ml_kem768;
-  return { ml_kem768: { ...real, decapsulate: vi.fn(real.decapsulate) } };
+// ML-KEM sırrını tek testte bozabilmek için adaptör sarmalanır (yerleşik ve noble yolunda aynı).
+vi.mock("./pq-kem.ts", async (original) => {
+  const real = await original<typeof import("./pq-kem.ts")>();
+  return { ...real, kemDecap: vi.fn(real.kemDecap) };
 });
 
 const bytes = (text: string): Bytes => new TextEncoder().encode(text) as Bytes;
@@ -99,7 +99,7 @@ describe("kuantum sonrası hibrit (X25519 + ML-KEM-768)", () => {
     // Açık bilgiler (kart, zarf) ve X25519 aynı; yalnız ML-KEM'in verdiği sır farklı.
     // Birleştirici KEM sırrını yok sayarsa bu zarf açılırdı.
     const { key, wire } = await sealFor();
-    vi.mocked(ml_kem768.decapsulate).mockImplementationOnce(() => new Uint8Array(32));
+    vi.mocked(kemDecap).mockResolvedValueOnce(new Uint8Array(32));
     await expect(openOneWay(key, wire)).rejects.toThrow(/different receiver card/);
   });
 
