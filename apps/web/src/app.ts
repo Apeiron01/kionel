@@ -49,6 +49,8 @@ import {
   issueQualificationEvidence,
   issueReceipt,
   createReceiverKey,
+  isHybridReceiverKey,
+  OLD_RECEIVER_CARD_SCHEMA,
   createTransferCode,
   formatTransferCode,
   isCodeWire,
@@ -988,11 +990,16 @@ $<HTMLInputElement>("card-file").onchange = async (event) => {
   if (!file) return;
   if (needsBusiness("A receiver card")) return;
   let card: ReceiverCard | null = null;
+  let outdated = false;
   try {
-    card = await verifyReceiverCard(JSON.parse(await file.text()));
+    const parsed = JSON.parse(await file.text());
+    outdated = parsed?.schema === OLD_RECEIVER_CARD_SCHEMA;
+    card = await verifyReceiverCard(parsed);
   } catch { /* JSON değil: aşağıda aynı mesaj */ }
   if (!card) {
-    $("card-status").textContent = "This is not a valid receiver card, or it was changed after it was created. Nothing was installed.";
+    $("card-status").textContent = outdated
+      ? "This card is from an older Kionel version without post-quantum protection. Create a new card on the receiver and load that one. Nothing was installed."
+      : "This is not a valid receiver card, or it was changed after it was created. Nothing was installed.";
     notify($("card-status").textContent!, "bad");
     return;
   }
@@ -3382,7 +3389,8 @@ $("card-create").onclick = async () => {
     // Kalıcı kimlik yoksa kart, sayfa kapanınca işe yaramaz hâle gelir.
     if (!identityPersistent) throw new Error("this browser does not allow a permanent key (private window?)");
     let key = await readStored<ReceiverKey>(RECEIVER_KEY_ID);
-    if (!key) {
+    // V3 öncesi anahtarın ML-KEM yarısı yok: yenilenir, eski kartlar artık açılmaz.
+    if (!key || !isHybridReceiverKey(key)) {
       key = await createReceiverKey();
       await writeStored(RECEIVER_KEY_ID, key);
     }
