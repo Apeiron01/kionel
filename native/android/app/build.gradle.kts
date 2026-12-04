@@ -1,8 +1,8 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
+    // AGP 9: Kotlin desteği yerleşik; org.jetbrains.kotlin.android uygulanmaz.
     id("com.android.application")
-    id("org.jetbrains.kotlin.android")
 }
 
 android {
@@ -33,7 +33,7 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     lint {
-        // AGP 8.12's documented/default Gradle is 8.13; keep the reviewed pair.
+        // AGP 9.5 + Gradle 9.9: incelenmiş çift; sürüm uyarıları Dependabot grubuyla izlenir.
         disable += setOf("AndroidGradlePluginVersion", "ObsoleteSdkInt")
     }
 }
