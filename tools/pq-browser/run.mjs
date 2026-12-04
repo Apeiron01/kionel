@@ -33,7 +33,7 @@ try {
   const ws = new WebSocket(target.webSocketDebuggerUrl);
   await new Promise((r) => ws.addEventListener("open", r, { once: true }));
   let id = 0; const pending = new Map();
-  ws.addEventListener("message", (e) => { const m = JSON.parse(e.data); pending.get(m.id)?.(m.result); });
+  ws.addEventListener("message", (e) => { const m = JSON.parse(e.data); const done = pending.get(m.id); if (typeof done === "function") done(m.result); });
   const evaluate = (expression) => new Promise((r) => { const n = ++id; pending.set(n, r); ws.send(JSON.stringify({ id: n, method: "Runtime.evaluate", params: { expression, returnByValue: true } })); });
   for (let i = 0; i < 60 && !/idb-key|ERROR/.test(value); i++) {
     await new Promise((r) => setTimeout(r, 500));

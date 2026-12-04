@@ -1,5 +1,5 @@
 /** Offline enterprise trust bundle verifier. No network access is required. */
-import { readFileSync, statSync } from "node:fs";
+import { closeSync, fstatSync, openSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import type { KeyReferenceV2 } from "@kionel/crypto";
 import { verifyEnterpriseTrustBundle } from "@kionel/enterprise";
@@ -43,7 +43,16 @@ try {
   process.exit(1);
 }
 
+/** Boyut sınırı aynı tanıtıcı üzerinden denetlenir: denetim ile okuma arasında dosya değiştirilemez. */
+function readLimited(file: string, max: number, message: string): string {
+  const fd = openSync(file, "r");
+  try {
+    if (fstatSync(fd).size > max) throw new Error(message);
+    return readFileSync(fd, "utf8");
+  } finally {
+    closeSync(fd);
+  }
+}
 function readJson(path: string): unknown {
-  if (statSync(path).size > 20 * 1024 * 1024) throw new Error(`${path}: 20 MB doğrulayıcı sınırını aşıyor`);
-  return JSON.parse(readFileSync(path, "utf8")) as unknown;
+  return JSON.parse(readLimited(path, 20 * 1024 * 1024, `${path}: 20 MB doğrulayıcı sınırını aşıyor`)) as unknown;
 }

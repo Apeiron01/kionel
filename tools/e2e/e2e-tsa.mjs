@@ -16,7 +16,7 @@ async function browser(port) {
   const ws = new WebSocket(t.webSocketDebuggerUrl);
   await new Promise((r) => ws.addEventListener("open", r, { once: true }));
   let id = 0; const pending = new Map(); const errors = []; const hooks = {};
-  ws.addEventListener("message", (e) => { const m = JSON.parse(e.data); if (m.id && pending.has(m.id)) { pending.get(m.id)(m); pending.delete(m.id); } if (m.method && hooks[m.method]) hooks[m.method](m.params); if (m.method === "Runtime.exceptionThrown") errors.push(m.params.exceptionDetails.exception?.description); });
+  ws.addEventListener("message", (e) => { const m = JSON.parse(e.data); const done = m.id ? pending.get(m.id) : undefined; if (typeof done === "function") { done(m); pending.delete(m.id); } const hook = m.method && Object.hasOwn(hooks, m.method) ? hooks[m.method] : undefined; if (typeof hook === "function") hook(m.params); if (m.method === "Runtime.exceptionThrown") errors.push(m.params.exceptionDetails.exception?.description); });
   const send = (method, params = {}) => new Promise((r) => { const n = ++id; pending.set(n, r); ws.send(JSON.stringify({ id: n, method, params })); });
   const ev = async (x) => { const r = (await send("Runtime.evaluate", { expression: x, awaitPromise: true, returnByValue: true })).result; return r.exceptionDetails ? `EXC ${r.exceptionDetails.exception?.description}` : r.result.value; };
   await send("Runtime.enable"); await send("Page.enable"); await send("DOM.enable");

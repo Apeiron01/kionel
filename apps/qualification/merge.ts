@@ -1,5 +1,5 @@
 /** Birden çok cihazın imzalı ölçüm dosyasını imzaları değiştirmeden birleştirir. */
-import { readFileSync, statSync, writeFileSync } from "node:fs";
+import { closeSync, fstatSync, openSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { verifyDeviceMatrixDocument, type AnyQualificationEvidence } from "./report.ts";
 
@@ -10,8 +10,7 @@ if (inputs.length < 1 || inputs.length > 100) throw new Error("1..100 imzalı ma
 const runs: AnyQualificationEvidence[] = [];
 let wireVersion: 1 | 2 | undefined;
 for (const input of inputs) {
-  if (statSync(input).size > 10 * 1024 * 1024) throw new Error(`${input}: 10 MB sınırını aşıyor`);
-  const checked = await verifyDeviceMatrixDocument(JSON.parse(readFileSync(input, "utf8")));
+  const checked = await verifyDeviceMatrixDocument(JSON.parse(readLimited(input, 10 * 1024 * 1024, `${input}: 10 MB sınırını aşıyor`)));
   if (checked.error || !checked.runs) throw new Error(`${input}: ${checked.error ?? "matris doğrulanamadı"}`);
   const inputVersion = checked.runs[0]?.v ?? 1;
   if (wireVersion !== undefined && wireVersion !== inputVersion) throw new Error("v1 ve v2 cihaz matrisleri aynı dosyada birleştirilemez");
@@ -22,3 +21,14 @@ writeFileSync(output, JSON.stringify({ schema: `kionel-device-matrix/v${wireVers
   encoding: "utf8", flag: "wx",
 });
 console.log(`${output}: ${runs.length} imzalı koşu birleştirildi`);
+
+/** Boyut sınırı aynı tanıtıcı üzerinden denetlenir: denetim ile okuma arasında dosya değiştirilemez. */
+function readLimited(file: string, max: number, message: string): string {
+  const fd = openSync(file, "r");
+  try {
+    if (fstatSync(fd).size > max) throw new Error(message);
+    return readFileSync(fd, "utf8");
+  } finally {
+    closeSync(fd);
+  }
+}
