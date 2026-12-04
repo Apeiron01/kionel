@@ -1,5 +1,5 @@
 /** Kionel sentetik + fiziksel pilot qualification raporu. */
-import { readFileSync, statSync, writeFileSync } from "node:fs";
+import { closeSync, fstatSync, openSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { PROFILES, simulate, simulateDuplex } from "@kionel/core";
 import { evaluateDeviceMatrix, manifestDigest, releaseManifest, verifyDeviceMatrixDocument, type PhysicalDeviceRun } from "./report.ts";
@@ -41,8 +41,7 @@ const synthetic = scenarios.map((scenario) => {
 let matrix: PhysicalDeviceRun[] | undefined;
 let evidenceFailure: string | undefined;
 if (matrixFile) {
-  if (statSync(matrixFile).size > 10 * 1024 * 1024) throw new Error("cihaz matrisi 10 MB sınırını aşıyor");
-  const checked = await verifyDeviceMatrixDocument(JSON.parse(readFileSync(matrixFile, "utf8")));
+  const checked = await verifyDeviceMatrixDocument(JSON.parse(readLimited(matrixFile, 10 * 1024 * 1024, "cihaz matrisi 10 MB sınırını aşıyor")));
   matrix = checked.runs;
   evidenceFailure = checked.error;
 }
@@ -69,3 +68,14 @@ console.log(json);
 process.exit(report.syntheticQualified && (!matrixFile || report.pilotQualified) ? 0 : 1);
 
 function average(values: number[]): number { return values.reduce((sum, value) => sum + value, 0) / values.length; }
+
+/** Boyut sınırı aynı tanıtıcı üzerinden denetlenir: denetim ile okuma arasında dosya değiştirilemez. */
+function readLimited(file: string, max: number, message: string): string {
+  const fd = openSync(file, "r");
+  try {
+    if (fstatSync(fd).size > max) throw new Error(message);
+    return readFileSync(fd, "utf8");
+  } finally {
+    closeSync(fd);
+  }
+}

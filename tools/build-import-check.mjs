@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 const app = fileURLToPath(new URL("../apps/web/", import.meta.url));
 
@@ -65,8 +65,8 @@ writeFileSync(`${app}public/office/kionel-import-check.xml`, `<?xml version="1.0
 for (const [file, target, label] of [["index.html", "import-check", "Import Check"], ["excel-damage-check.html", "import-check", "Import Check"],
   ["excel-bozulma-kontrolu.html", "csv-aktarim-kontrolu", "CSV aktarım kontrolü"]]) {
   const path = `${app}${file}`;
-  if (!existsSync(path)) continue;
-  const html = readFileSync(path, "utf8");
+  let html;
+  try { html = readFileSync(path, "utf8"); } catch (error) { if (error.code === "ENOENT") continue; throw error; }
   const nav = /(<nav\b[^>]*>)([\s\S]*?)(<\/nav>)/;
   const updated = html.replace(nav, (all, open, content, close) => content.includes(`/${target}.html`) ? all
     : `${open}<a href="/${target}.html">${label}</a>${content}${close}`);

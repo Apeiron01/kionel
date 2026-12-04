@@ -6,7 +6,8 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
-    "@kionel/platform-keys": "workspace:*"
+    "@kionel/platform-keys": "workspace:*",
+    "@noble/post-quantum": "0.6.1"
   },
   "license": "Apache-2.0"
 }

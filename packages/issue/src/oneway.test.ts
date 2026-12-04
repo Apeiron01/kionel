@@ -1,10 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { kemDecap } from "./pq-kem.ts";
 import { createIdentity, verifyDispatch, type Bytes } from "@kionel/crypto";
 import {
-  createReceiverKey, createTransferCode, formatTransferCode, isCodeWire, issueReceiverCard, normalizeTransferCode,
+  createReceiverKey, createTransferCode, formatTransferCode, isCodeWire, isHybridReceiverKey, issueReceiverCard, normalizeTransferCode,
   openOneWay, openWithCode, sealOneWay, sealWithCode, verifyReceiverCard,
 } from "./oneway.ts";
+
+// ML-KEM sırrını tek testte bozabilmek için adaptör sarmalanır (yerleşik ve noble yolunda aynı).
+vi.mock("./pq-kem.ts", async (original) => {
+  const real = await original<typeof import("./pq-kem.ts")>();
+  return { ...real, kemDecap: vi.fn(real.kemDecap) };
+});
 
 const bytes = (text: string): Bytes => new TextEncoder().encode(text) as Bytes;
 const context = { profile: "lab", classification: "restricted", reference: "LIMS-2026-0042" } as const;
@@ -66,6 +73,81 @@ describe("tek yönlü aktarım (gönderende kamera yok)", () => {
     const sender = await createIdentity();
     await expect(sealOneWay(sender, { ...card, label: "Başka cihaz" },
       { name: "a.txt", data: bytes("x") }, context)).rejects.toThrow(/receiver card/);
+  });
+});
+
+describe("kuantum sonrası hibrit (X25519 + ML-KEM-768)", () => {
+  const sealFor = async () => {
+    const [sender, receiver] = await Promise.all([createIdentity(), createIdentity()]);
+    const key = await createReceiverKey();
+    const card = await issueReceiverCard(receiver, key, "Merkez lab tableti");
+    const { wire } = await sealOneWay(sender, card, { name: "a.txt", data: bytes("gizli") }, context);
+    return { key, card, wire };
+  };
+
+  it("iki sırrın İKİSİ de gerekir: yalnız X25519 ya da yalnız ML-KEM anahtarı açamaz", async () => {
+    const { key, wire } = await sealFor();
+    const other = await createReceiverKey();
+    // X25519 anahtarı doğru, ML-KEM tohumu yanlış: "X25519 kırıldı" senaryosu.
+    await expect(openOneWay({ ...key, kem: other.kem }, wire)).rejects.toThrow(/different receiver card/);
+    // ML-KEM doğru, X25519 yanlış: "ML-KEM kırıldı" senaryosu.
+    await expect(openOneWay({ ...other, kem: key.kem, kemPub: key.kemPub }, wire)).rejects.toThrow(/different receiver card/);
+    expect((await openOneWay(key, wire)).name).toBe("a.txt");
+  });
+
+  it("ML-KEM sırrı anahtara gerçekten girer: X25519 doğru, KEM sırrı yanlışsa açılmaz", async () => {
+    // Açık bilgiler (kart, zarf) ve X25519 aynı; yalnız ML-KEM'in verdiği sır farklı.
+    // Birleştirici KEM sırrını yok sayarsa bu zarf açılırdı.
+    const { key, wire } = await sealFor();
+    vi.mocked(kemDecap).mockResolvedValueOnce(new Uint8Array(32));
+    await expect(openOneWay(key, wire)).rejects.toThrow(/different receiver card/);
+  });
+
+  it("X25519 sırrı da anahtara girer: KEM doğru, X25519 sırrı yanlışsa açılmaz", async () => {
+    const { key, wire } = await sealFor();
+    // openOneWay'deki ilk deriveBits X25519'dur; yalnız onun sonucu bozulur.
+    const spy = vi.spyOn(globalThis.crypto.subtle, "deriveBits").mockResolvedValueOnce(new ArrayBuffer(32));
+    try {
+      await expect(openOneWay(key, wire)).rejects.toThrow(/different receiver card/);
+      expect((spy.mock.calls[0][0] as Algorithm).name).toBe("X25519");
+    } finally { spy.mockRestore(); }
+  });
+
+  it("zarfın KEM bölümü ve X25519 bölümü değiştirilemez", async () => {
+    const { key, wire } = await sealFor();
+    const head = "KIONEL-1WAY-V3".length;
+    for (const at of [head + 5, head + 32 + 500]) {
+      const tampered = wire.slice();
+      tampered[at] ^= 1;
+      await expect(openOneWay(key, tampered as typeof wire)).rejects.toThrow();
+    }
+    // Kısaltılmış zarf: KEM şifre metni bile sığmıyor.
+    await expect(openOneWay(key, wire.slice(0, head + 600) as typeof wire)).rejects.toThrow(/incomplete/);
+  });
+
+  it("yalnız X25519 kullanan eski zarf ve eski kart kabul edilmez", async () => {
+    const { key, card, wire } = await sealFor();
+    const old = wire.slice();
+    old.set(new TextEncoder().encode("KIONEL-1WAY-V2"), 0);
+    await expect(openOneWay(key, old as typeof wire)).rejects.toThrow(/older version/);
+
+    // v1 kart (ML-KEM anahtarı yok): imzası geçerli olsa bile reddedilir.
+    const { k: _k, ...rest } = card;
+    expect(await verifyReceiverCard({ ...rest, schema: "kionel-receiver-card/v1" })).toBeNull();
+    expect(await verifyReceiverCard(rest)).toBeNull();
+
+    // V3 öncesi saklanmış anahtar (tohum yok) kart üretemez, zarf açamaz.
+    const legacy = { priv: key.priv, pub: key.pub };
+    expect(isHybridReceiverKey(legacy)).toBe(false);
+    await expect(issueReceiverCard(await createIdentity(), legacy, "eski")).rejects.toThrow(/post-quantum/);
+    await expect(openOneWay(legacy, wire)).rejects.toThrow(/post-quantum/);
+  });
+
+  it("kartın ML-KEM anahtarı değiştirilemez", async () => {
+    const { card } = await sealFor();
+    const k = card.k.slice(0, 10) + (card.k[10] === "A" ? "B" : "A") + card.k.slice(11);
+    expect(await verifyReceiverCard({ ...card, k })).toBeNull();
+    expect(await verifyReceiverCard({ ...card, k: card.k.slice(1) })).toBeNull();
   });
 });
 

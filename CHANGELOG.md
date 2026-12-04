@@ -2,6 +2,29 @@
 
 ## Unreleased
 
+- Güvenlik (4 Aralık 2026): kamerasız aktarım kuantum sonrası hibrit şifrelemeye
+  geçti. İçerik anahtarı X25519 ve ML-KEM-768 sırlarının ikisinden türetiliyor;
+  biri kırılsa da öteki koruyor. Alıcı kartı v2 (ML-KEM anahtarı taşıyor), zarf
+  `KIONEL-1WAY-V3` (+1088 bayt). Eski kart ve zarf reddediliyor: alıcıda yeni
+  kart üretilip gönderen cihaza bir kez yeniden yüklenmeli.
+- Güvenlik (4 Aralık 2026): kameralı eşleşme el sıkışma v3'e geçti (X25519 +
+  ML-KEM-768). ML-KEM verisi parçalı QR karelerinde döngüyle gösterilir; imzalı
+  kayıt özetini taşır. Kamerada v1 kabul edilmez. Sesle eşleşme klasik kalır ve
+  arayüz bunu yazar. Tarayıcıda yerleşik ML-KEM (Chrome 158) varsa dışa
+  aktarılamaz anahtarla kullanılır; teklif 100 sn'de bir tazelenir.
+- Güvenlik (4 Aralık 2026): kurumsal v2 sevk ve makbuzlarında hibrit imza
+  (ES256 + ML-DSA-65, FIPS 204). `alg: "ES256+ML-DSA-65"`, anahtar referansında
+  `pq` (1952 B), kayıtta `pqsig` (3309 B). Klasik v2 kayıtları ve altın vektörleri
+  değişmedi. ML-DSA yerleşik WebCrypto'dan (Chrome 158, Node 24), yoksa
+  `@noble/post-quantum`; iki yolun çapraz uyumu Node 24'te test edildi.
+- Sesle eşleşmeye isteğe bağlı kuantuma dayanıklı mod: alıcıda "Quantum-safe"
+  işaretlenince kameradaki v3 teklif parçaları sesle sırayla çalınır (tur ~46 sn);
+  gönderen cevabı parçalı QR döngüsüyle verir. Varsayılan klasik ses yolu (~6 sn) aynı.
+- Güvenlik (4 Aralık 2026): kurumsal SDK el sıkışması (v2, ES256) da hibrit
+  X25519 + ML-KEM-768. Kayıt 236 bayt (ML-KEM özeti imzalı); SDK mesajı kayıt ‖
+  ML-KEM verisi: teklif 1420, cevap 1324 bayt. API aynı; eski 204 baytlık klasik
+  kayıt reddedilir. HKDF etiketleri `kionel/v2/hybrid-*`.
+
 - Güvenlik (16 Kasım 2026): iletişim ve zaman damgası gövdelerine akış sırasında
   bayt sınırı, iletişim formuna ayrıştırma öncesi hız kontrolü ve atomik D1 kotası
   eklendi. Eşzamanlı istekler artık mesaj kotasını aşamıyor.

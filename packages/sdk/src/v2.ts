@@ -262,11 +262,12 @@ export class ReceiverSessionV2 extends VerifiedSessionV2 {
     validateTransferContext(dispatch.context, this.transferPolicy);
     const verdict = await verifyDispatchV2(dispatch, bytes(envelope.data));
     const peer = await p256KeyReferenceFromPublicKey(this.session.peer);
-    if (!verdict.ok || dispatch.session !== this.session.sessionId || dispatch.sender.kid !== peer.kid) {
+    // El sıkışma P-256 anahtarını doğruladı; hibrit kimlikte kid ML-DSA anahtarını da kapsadığı için anahtar karşılaştırılır.
+    if (!verdict.ok || dispatch.session !== this.session.sessionId || dispatch.sender.key !== peer.key) {
       throw new Error(`Kionel v2 sevk kaydı doğrulanmadı: ${verdict.reason}`);
     }
     const receipt = await issueReceiptV2(this.identity, {
-      session: this.session.sessionId, content: bytes(envelope.data), sender: peer, dispatch,
+      session: this.session.sessionId, content: bytes(envelope.data), sender: dispatch.sender, dispatch,
     });
     return { name: envelope.name, data: bytes(envelope.data), dispatch, receipt };
   }

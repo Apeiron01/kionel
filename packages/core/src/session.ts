@@ -303,3 +303,79 @@ export class SessionStateMachine {
     this.current = next;
   }
 }
+
+/**
+ * Parçalı el sıkışma (v3): kontrol mesajı + büyük ek (ML-KEM anahtarı veya
+ * şifre metni) küçük QR karelerine bölünür; ekran parçaları döngüyle gösterir,
+ * kamera sıradan bağımsız toplar. Kare: [0x02, tür, sıra, toplam, grup(4), parça].
+ * Bütünlük burada DEĞİL: imzalı kayıt ekin SHA-256 özetini taşır, kriptografik
+ * doğrulama el sıkışma katmanında yapılır. Grup yalnız farklı tekliflerin
+ * parçalarını karıştırmamak içindir.
+ */
+const PART_MARK = 2;
+export const HANDSHAKE_PART_BYTES = 200;
+
+export function encodeHandshakeParts(message: HandshakeControl, extra: Uint8Array, partBytes = HANDSHAKE_PART_BYTES): Uint8Array[] {
+  const control = encodeHandshakeControl(message);
+  const whole = new Uint8Array(2 + control.length + extra.length);
+  new DataView(whole.buffer).setUint16(0, control.length);
+  whole.set(control, 2);
+  whole.set(extra, 2 + control.length);
+  const total = Math.ceil(whole.length / partBytes);
+  if (total > 255) throw new Error("el sıkışma çok büyük");
+  const group = globalThis.crypto.getRandomValues(new Uint8Array(4));
+  return Array.from({ length: total }, (_, index) => {
+    const body = whole.subarray(index * partBytes, (index + 1) * partBytes);
+    const part = new Uint8Array(8 + body.length);
+    part.set([PART_MARK, message.kind, index, total], 0);
+    part.set(group, 4);
+    part.set(body, 8);
+    return part;
+  });
+}
+
+export const isHandshakePart = (frame: Uint8Array): boolean => frame.length > 8 && frame[0] === PART_MARK;
+
+/** Kareleri toplar; bir grup tamamlanınca kontrol mesajını ve eki verir. Beklenen türden olmayanı yok sayar. */
+export class HandshakeAssembler {
+  readonly #kind: ControlKindValue;
+  #groups = new Map<string, { total: number; parts: (Uint8Array | undefined)[] }>();
+  constructor(kind: ControlKindValue) {
+    this.#kind = kind;
+  }
+  /** Kaç parçanın geldiği (ilerleme göstermek için). */
+  progress(): { have: number; total: number } {
+    let best = { have: 0, total: 0 };
+    for (const g of this.#groups.values()) {
+      const have = g.parts.filter(Boolean).length;
+      if (have > best.have) best = { have, total: g.total };
+    }
+    return best;
+  }
+  add(frame: Uint8Array): { control: HandshakeControl; extra: Uint8Array } | null {
+    if (!isHandshakePart(frame) || frame[1] !== this.#kind) return null;
+    const [index, total] = [frame[2], frame[3]];
+    if (total === 0 || index >= total) return null;
+    const key = Array.from(frame.subarray(4, 8)).join(".");
+    let group = this.#groups.get(key);
+    if (!group) {
+      if (this.#groups.size >= 8) this.#groups.clear(); // ponytail: eski teklif parçaları sınırsız birikmesin
+      // Array.from: seyrek dizide some/filter boşlukları atlar, eksik parça "tamam" sayılırdı.
+      group = { total, parts: Array.from({ length: total }, () => undefined) };
+      this.#groups.set(key, group);
+    }
+    if (group.total !== total) return null;
+    group.parts[index] = frame.slice(8);
+    if (group.parts.some((p) => !p)) return null;
+    const length = group.parts.reduce((n, p) => n + p!.length, 0);
+    const whole = new Uint8Array(length);
+    let at = 0;
+    for (const p of group.parts) { whole.set(p!, at); at += p!.length; }
+    this.#groups.delete(key);
+    if (whole.length < 2) return null;
+    const controlLength = new DataView(whole.buffer).getUint16(0);
+    const control = 2 + controlLength <= whole.length ? decodeHandshakeControl(whole.subarray(2, 2 + controlLength)) : null;
+    if (!control || control.kind !== this.#kind) return null;
+    return { control, extra: whole.slice(2 + controlLength) };
+  }
+}

@@ -67,9 +67,14 @@ const HKDF_LABELS: Record<string, readonly string[]> = {
     "kionel/confirm", "kionel/content", "kionel/sas", "kionel/sas-emoji", "kionel/session",
   ],
   "packages/issue/src/session-v2.ts": [
-    "kionel/v2/confirm", "kionel/v2/content",
-    "kionel/v2/sas-digits", "kionel/v2/sas-symbols", "kionel/v2/session-id",
+    "kionel/v2/hybrid-confirm", "kionel/v2/hybrid-content",
+    "kionel/v2/hybrid-sas-digits", "kionel/v2/hybrid-sas-symbols", "kionel/v2/hybrid-session-id",
   ],
+  "packages/issue/src/session-v3.ts": [
+    "kionel/v3/confirm", "kionel/v3/content",
+    "kionel/v3/sas-digits", "kionel/v3/sas-symbols", "kionel/v3/session-id", "KIONEL-V3-CONTENT",
+  ],
+  "packages/issue/src/oneway.ts": ["kionel/oneway/v3/hybrid-content", "KIONEL-1WAY-V3", "kionel-receiver-card/v2"],
 };
 
 test.each(Object.entries({ ...SIGNED_TAGS, ...HKDF_LABELS }))(

@@ -12,9 +12,35 @@ değiştirme ve ortadaki-adam saldırılarına karşı koruma sağlar. Ele geçi
 cihaz, ekran kaydedici, fiziksel zorlama ve anahtarın gerçek kişi/kuruma bağlanması
 protokol kapsamı dışındadır. Ayrıntılar [THREAT-MODEL.md](THREAT-MODEL.md)'dedir.
 
+Kuantum sonrası durum:
+- Kamerasız (kartlı) aktarım ve kameralı eşleşme (el sıkışma v3) hibrittir:
+  X25519 + ML-KEM-768. v3'te imzalı kayıt 202 bayt kalır ve ML-KEM malzemesinin
+  SHA-256 özetini taşır; 1184/1088 baytlık ML-KEM verisi 200 baytlık parçalı QR
+  karelerinde döngüyle gösterilir. Kamerada tek karelik v1 teklifi/cevabı kabul
+  edilmez (sürüm düşürme yok).
+- **Sesle eşleşme varsayılan olarak klasiktir (yalnız X25519, ~6 sn).** Ses kanalı
+  ~40 bayt/sn'dir. Alıcıda "Quantum-safe" işaretlenirse v3 teklifi parçalar halinde
+  sesle çalınır (tur ~46 sn) ve eşleşme hibrit olur. Arayüz hangisinin kullanıldığını yazar.
+- ML-KEM, tarayıcıda yerleşik WebCrypto varsa (ölçüldü: Chrome 158) oradan,
+  dışa aktarılamaz anahtarla kullanılır; yoksa `@noble/post-quantum` (saf JS,
+  yan kanal koruması iddiası yok). İki yolun çapraz uyumu tarayıcıda test edilir
+  (`node tools/pq-browser/run.mjs`).
+- Kurumsal v2 kayıtları (sevk ve makbuz) hibrit imzalanabilir: kimlikte ML-DSA-65
+  eş anahtarı varsa ES256 ve ML-DSA-65 aynı baytları imzalar, ikisi de geçmeli;
+  kid iki açık anahtarın birlikte özetidir (ML-DSA anahtarını çıkarmak kid'i bozar).
+  Platform anahtarı (TPM/StrongBox) ML-DSA yapamaz: eş anahtar yazılımdadır.
+  Kurum kaydı (enrollment) donanımdaki P-256 anahtarı üzerinden kalır.
+- Web uygulamasının v1 makbuzları (Ed25519), v2 audit ve nitelendirme kayıtları
+  henüz yalnız klasik imzalıdır. Sesle taşınan 77 baytlık makbuz ML-DSA imzası
+  (3309 B) taşıyamaz.
+
 ## Uygulanan kontroller
 
 - X25519 geçici oturum anahtarları ve HKDF-SHA256 ile ileri gizlilik.
+- Kamerasız (alıcı kartlı) aktarımda hibrit X25519 + ML-KEM-768 (FIPS 203):
+  kaydedilen akışın ileride kuantum bilgisayarla açılmasına karşı. Kart v2 ve
+  zarf V3; yalnız X25519 kullanan eski kart (v1) ve zarf (V2) reddedilir.
+  Kameralı eşleşme de hibrittir (el sıkışma v3); sesle eşleşme klasik kalır.
 - AES-256-GCM içerik gizliliği ve bütünlüğü.
 - Ed25519 ile teklif, cevap, sevk, teslim ve audit kaydı imzaları.
 - Altı hane ve beş sembolden bağımsız türetilen iki SAS faktörü.

@@ -15,7 +15,7 @@
  */
 import { execSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -63,7 +63,12 @@ const CSP = "default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' b
 html = html.replace("<head>", `<head>\n<meta http-equiv="Content-Security-Policy" content="${CSP}">`);
 
 // Yalnız HTML işaretlemesine bakılır: gömülü betiklerin metni (ör. libcimbar) href="${…}" içerebilir.
-const markup = html.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, "");
+// Sabit noktaya kadar: iç içe/bölünmüş etiket kalıntısı kalmaz; büyük harf ve `</script >` da yakalanır.
+let markup = html;
+for (let previous; previous !== markup;) {
+  previous = markup;
+  markup = markup.replace(/<script\b[\s\S]*?<\/script[^>]*>|<style\b[\s\S]*?<\/style[^>]*>/gi, "");
+}
 const leftover = markup.match(/(src|href)="(?!https:|data:|#|mailto:)[^"]*"/g);
 if (leftover) {
   console.error("Local references left in the package:", leftover.slice(0, 5));
@@ -79,16 +84,19 @@ if (!publish) process.exit(0);
 
 const out = join(web, "public/download");
 mkdirSync(out, { recursive: true });
-if (existsSync(join(out, name))) {
+try {
+  writeFileSync(join(out, name), bytes, { flag: "wx" }); // var olanı ezmez (denetim ile yazma tek adım)
+} catch (error) {
+  if (error.code !== "EEXIST") throw error;
   console.error(`${name} is already published. Raise VERSION in tools/build-offline.mjs for a new release.`);
   process.exit(1);
 }
-writeFileSync(join(out, name), bytes);
 // sha256sum -c ile doğrudan denetlenebilen biçim.
 writeFileSync(join(out, `${name}.sha256`), `${sha256}  ${name}\n`);
 
 const releasesPath = join(root, "tools/offline-releases.json");
-const releases = existsSync(releasesPath) ? JSON.parse(readFileSync(releasesPath, "utf8")) : [];
+let releases = [];
+try { releases = JSON.parse(readFileSync(releasesPath, "utf8")); } catch (error) { if (error.code !== "ENOENT") throw error; }
 releases.unshift({ version: VERSION, file: name, bytes: bytes.length, sha256, commit, date: new Date().toISOString().slice(0, 10) });
 writeFileSync(releasesPath, `${JSON.stringify(releases, null, 2)}\n`);
 console.log(`Published ${name}. Rebuild the site (pnpm launch:prepare) so the download page lists it.`);

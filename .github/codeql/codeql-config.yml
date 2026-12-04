@@ -1,0 +1,15 @@
+name: kionel
+# Yalnız geliştiricinin kendi makinesinde, kendi tarayıcısına karşı çalışan test
+# düzenekleri; ürüne girmez, dışarıdan girdi almaz. Ürün, CLI ve derleme betikleri taranır.
+paths-ignore:
+  - tools/e2e/**
+  - tools/pq-browser/**
+  - tools/browser-smoke.mjs
+  - tools/funnel-smoke.mjs
+  # Görevi depodaki site haritası URL'lerini IndexNow'a göndermek (dosyadan ağa akış kasıtlı).
+  - tools/indexnow.mjs
+query-filters:
+  # Tüm message dinleyicileri özel Worker içinde (yalnız kendi sayfası mesaj gönderebilir;
+  # event.origin orada boş). Pencereye message dinleyicisi eklenirse bu filtre kaldırılmalı.
+  - exclude:
+      id: js/missing-origin-check

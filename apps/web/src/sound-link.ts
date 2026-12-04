@@ -385,11 +385,16 @@ export function unpackSoundReceipt(bytes: Uint8Array): SoundReceipt | undefined 
 }
 
 // ---- tarayıcı: hoparlör ve mikrofon ----------------------------------------------
-/** Çerçeveyi hoparlörden döngüde çalar; durdurma işlevini döndürür. Kullanıcı tıklamasından çağrılmalı. */
-export async function playSound(payload: Uint8Array): Promise<() => void> {
+/**
+ * Çerçeveyi (ya da çerçeveleri sırayla) hoparlörden döngüde çalar; durdurma
+ * işlevini döndürür. Kullanıcı tıklamasından çağrılmalı.
+ */
+export async function playSound(payload: Uint8Array | readonly Uint8Array[]): Promise<() => void> {
   const context = new AudioContext();
   await context.resume();
-  const samples = soundSamples(payload, context.sampleRate);
+  const parts = (payload instanceof Uint8Array ? [payload] : payload).map((frame) => soundSamples(frame, context.sampleRate));
+  const samples = new Float32Array(parts.reduce((total, part) => total + part.length, 0));
+  parts.reduce((offset, part) => { samples.set(part, offset); return offset + part.length; }, 0);
   const buffer = context.createBuffer(1, samples.length, context.sampleRate);
   buffer.getChannelData(0).set(samples);
   const source = context.createBufferSource();

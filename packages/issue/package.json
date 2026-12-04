@@ -7,7 +7,11 @@
   },
   "dependencies": {
     "@kionel/crypto": "workspace:*",
-    "@kionel/platform-keys": "workspace:*"
+    "@kionel/platform-keys": "workspace:*",
+    "@noble/post-quantum": "0.6.1"
   },
-  "license": "AGPL-3.0-only"
+  "license": "AGPL-3.0-only",
+  "devDependencies": {
+    "@kionel/core": "workspace:^"
+  }
 }

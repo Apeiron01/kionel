@@ -49,6 +49,12 @@ export interface PlatformSigningIdentity {
   requiresUserPresence?: boolean;
   attestation: AttestationResult;
   sign(data: Uint8Array): Promise<Uint8Array>;
+  /**
+   * İsteğe bağlı kuantum sonrası eş anahtar (ML-DSA-65). Varsa v2 kayıtları hibrit
+   * imzalanır (ES256 + ML-DSA-65). Platform anahtarı (TPM/StrongBox) ML-DSA
+   * yapamaz: eş anahtar yazılımdadır; tarayıcıda yerleşikse dışa aktarılamaz.
+   */
+  postQuantum?: { algorithm: "ML-DSA-65"; publicKey: Uint8Array; sign(data: Uint8Array): Promise<Uint8Array> };
 }
 
 export interface KeyPolicy {

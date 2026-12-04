@@ -19,21 +19,39 @@
  *
  * Bu yüzden kart kurulumu bir kerelik ve kasıtlı bir işlemdir: kurumun kendi
  * cihaz kaydı neyse odur.
+ *
+ * Kuantum sonrası (V3, kart v2): ekrandan geçen akış kameraya kaydedilebilir ve
+ * yıllar sonra çözülmeye çalışılabilir ("şimdi kaydet, sonra çöz"). Bu yüzden
+ * içerik anahtarı İKİ sırdan türetilir: X25519 + ML-KEM-768 (FIPS 203). Biri
+ * kırılsa da öteki ayakta kalır: ML-KEM kütüphanesinde hata çıkarsa güvence
+ * bugünkü X25519 seviyesine iner, altına inmez. Bedel: zarf 1088 bayt büyür,
+ * kart ~1,6 KB büyür.
  */
 import {
   b64, concat, unb64, verifyDispatch, type Bytes, type Dispatch, type DispatchContext, type Identity,
 } from "@kionel/crypto";
+import { KEM_CIPHERTEXT_BYTES, KEM_PUBLIC_BYTES, isKemPrivate, kemDecap, kemEncap, kemKeygen, type KemPrivate } from "./pq-kem.ts";
 import { issueDispatch } from "./evidence.ts";
 import { expand, shrink } from "./compress.ts";
 
 const subtle = globalThis.crypto.subtle;
 const te = new TextEncoder();
 
-export const RECEIVER_CARD_SCHEMA = "kionel-receiver-card/v1" as const;
+export const RECEIVER_CARD_SCHEMA = "kionel-receiver-card/v2" as const;
+/** Kuantuma karşı korumasız eski kart: kabul edilmez, alıcıda yenisi üretilir. */
+export const OLD_RECEIVER_CARD_SCHEMA = "kionel-receiver-card/v1" as const;
 /** Tek yönlü zarfın ilk baytları; yanlış biçimi erken ve net reddetmek için. */
-const WIRE_MAGIC = te.encode("KIONEL-1WAY-V2");
-/** Önceki sürümün sihri: eski sayfadan gelen akışa net bir mesaj vermek için. */
-const OLD_MAGICS = [te.encode("KIONEL-1WAY-V1"), te.encode("KIONEL-CODE-V1")];
+const WIRE_MAGIC = te.encode("KIONEL-1WAY-V3");
+/**
+ * Önceki sürümlerin sihri: eski sayfadan gelen akışa net bir mesaj vermek için.
+ * V2 yalnız X25519 kullanıyordu; kuantum sonrası açığı kapatmak için bilerek
+ * reddediliyor (geriye uyumluluk, kaydedilen akışın ileride açılması pahasına olmaz).
+ */
+const OLD_MAGICS = [te.encode("KIONEL-1WAY-V1"), te.encode("KIONEL-1WAY-V2"), te.encode("KIONEL-CODE-V1")];
+const KEM_CT = KEM_CIPHERTEXT_BYTES;
+const KEM_PUB = KEM_PUBLIC_BYTES;
+/** 1184 baytlık ML-KEM anahtarının base64url uzunluğu (dolgusuz). */
+const KEM_PUB_B64 = Math.ceil((KEM_PUB * 4) / 3);
 /** Açılan içerik sınırı: protokolün 64 MiB dosya sınırı + bağlam payı. */
 const BODY_LIMIT = 64 * 1024 * 1024 + 64 * 1024;
 
@@ -86,6 +104,8 @@ export interface ReceiverCard {
   ed: string;
   /** Alıcının kalıcı X25519 anahtarı, base64url. */
   x: string;
+  /** Alıcının kalıcı ML-KEM-768 anahtarı, base64url. */
+  k: string;
   /** Kartın kendi Ed25519 anahtarıyla imzası: kart yolda değiştirilemesin. */
   sig: string;
 }
@@ -94,23 +114,42 @@ export interface ReceiverCard {
 export interface ReceiverKey {
   priv: CryptoKey;
   pub: Bytes;
+  /**
+   * ML-KEM-768 özel anahtarı: yerleşik WebCrypto varsa dışa aktarılamaz
+   * CryptoKey, yoksa 64 baytlık tohum (bkz. pq-kem.ts). V3 öncesi saklanmış
+   * anahtarlarda yoktur: o anahtar yenilenmelidir.
+   */
+  kem?: KemPrivate;
+  /** ML-KEM-768 açık anahtarı (1184 bayt). */
+  kemPub?: Bytes;
 }
 
 export async function createReceiverKey(): Promise<ReceiverKey> {
   const pair = (await subtle.generateKey({ name: "X25519" }, false, ["deriveBits"])) as CryptoKeyPair;
-  return { priv: pair.privateKey, pub: new Uint8Array(await subtle.exportKey("raw", pair.publicKey)) };
+  const kem = await kemKeygen();
+  return { priv: pair.privateKey, pub: new Uint8Array(await subtle.exportKey("raw", pair.publicKey)), kem: kem.priv, kemPub: kem.pub };
 }
 
-const cardBytes = (label: string, ed: Bytes, x: Bytes): Bytes =>
-  te.encode(JSON.stringify([RECEIVER_CARD_SCHEMA, label, b64(ed), b64(x)]));
+/** Kart v2 üretebilen (kuantum sonrası) anahtar mı? Eski anahtar yenilenmeli. */
+export const isHybridReceiverKey = (key: ReceiverKey): boolean =>
+  isKemPrivate(key.kem) && key.kemPub instanceof Uint8Array && key.kemPub.length === KEM_PUB;
+
+const requireHybrid = (key: ReceiverKey): { kem: KemPrivate; kemPub: Bytes } => {
+  if (!isHybridReceiverKey(key)) throw new Error("this receiver key predates post-quantum protection — create a new receiver card");
+  return { kem: key.kem!, kemPub: key.kemPub! };
+};
+
+const cardBytes = (label: string, ed: Bytes, x: Bytes, k: Bytes): Bytes =>
+  te.encode(JSON.stringify([RECEIVER_CARD_SCHEMA, label, b64(ed), b64(x), b64(k)]));
 
 /** Alıcı kendi kartını üretir; bu dosya gönderen cihaza bir kez kurulur. */
 export async function issueReceiverCard(identity: Identity, key: ReceiverKey, label: string): Promise<ReceiverCard> {
   const clean = label.trim();
   if (!clean || clean.length > 120) throw new Error("the card name must be 1–120 characters");
-  const body = cardBytes(clean, identity.pub, key.pub);
+  const k = requireHybrid(key).kemPub;
+  const body = cardBytes(clean, identity.pub, key.pub, k);
   const sig = new Uint8Array(await subtle.sign({ name: "Ed25519" }, identity.priv, body as BufferSource));
-  return { schema: RECEIVER_CARD_SCHEMA, label: clean, ed: b64(identity.pub), x: b64(key.pub), sig: b64(sig) };
+  return { schema: RECEIVER_CARD_SCHEMA, label: clean, ed: b64(identity.pub), x: b64(key.pub), k: b64(k), sig: b64(sig) };
 }
 
 /**
@@ -121,29 +160,38 @@ export async function issueReceiverCard(identity: Identity, key: ReceiverKey, la
 export async function verifyReceiverCard(value: unknown): Promise<ReceiverCard | null> {
   if (!value || typeof value !== "object") return null;
   const card = value as ReceiverCard;
-  const allowed = ["schema", "label", "ed", "x", "sig"];
+  const allowed = ["schema", "label", "ed", "x", "k", "sig"];
   if (Object.keys(card).some((key) => !allowed.includes(key))) return null;
   if (card.schema !== RECEIVER_CARD_SCHEMA) return null;
   if (typeof card.label !== "string" || !card.label.trim() || card.label.length > 120) return null;
   if (!/^[A-Za-z0-9_-]{43}$/.test(card.ed) || !/^[A-Za-z0-9_-]{43}$/.test(card.x)) return null;
+  if (typeof card.k !== "string" || card.k.length !== KEM_PUB_B64 || !/^[A-Za-z0-9_-]+$/.test(card.k)) return null;
   if (!/^[A-Za-z0-9_-]{86}$/.test(card.sig)) return null;
   try {
     const ed = await subtle.importKey("raw", unb64(card.ed), { name: "Ed25519" }, false, ["verify"]);
     const ok = await subtle.verify({ name: "Ed25519" }, ed,
-      unb64(card.sig) as BufferSource, cardBytes(card.label, unb64(card.ed), unb64(card.x)) as BufferSource);
+      unb64(card.sig) as BufferSource, cardBytes(card.label, unb64(card.ed), unb64(card.x), unb64(card.k)) as BufferSource);
     return ok ? card : null;
   } catch { return null; }
 }
 
-async function contentKey(shared: ArrayBuffer, salt: Bytes): Promise<CryptoKey> {
-  const hk = await subtle.importKey("raw", shared, "HKDF", false, ["deriveBits"]);
+/**
+ * Hibrit birleştirici: IKM = X25519 sırrı || ML-KEM sırrı. Tuz, iki tarafın
+ * açık anahtarlarını ve KEM şifre metnini kapsar; zarfın herhangi bir parçası
+ * değişirse anahtar da değişir. Biri kırılsa öteki sırrı bilinmeden anahtar bulunamaz.
+ */
+async function contentKey(x: ArrayBuffer, kem: Uint8Array, salt: Bytes): Promise<CryptoKey> {
+  const hk = await subtle.importKey("raw", concat(new Uint8Array(x) as Bytes, kem as Bytes) as BufferSource, "HKDF", false, ["deriveBits"]);
   const bits = await subtle.deriveBits(
-    { name: "HKDF", hash: "SHA-256", salt, info: te.encode("kionel/oneway/v1/content") }, hk, 256);
+    { name: "HKDF", hash: "SHA-256", salt: salt as BufferSource, info: te.encode("kionel/oneway/v3/hybrid-content") }, hk, 256);
   return subtle.importKey("raw", bits, "AES-GCM", false, ["encrypt", "decrypt"]);
 }
 
+const hybridSalt = async (ephemeralPub: Bytes, kemCt: Bytes, x: Bytes, k: Bytes): Promise<Bytes> =>
+  concat(concat(ephemeralPub, kemCt), concat(x, new Uint8Array(await subtle.digest("SHA-256", k as BufferSource)) as Bytes));
+
 /**
- * Zarf: [sihir | gönderen X25519 (32) | nonce (12) | şifreli gövde].
+ * Zarf: [sihir | gönderen X25519 (32) | ML-KEM şifre metni (1088) | nonce (12) | şifreli gövde].
  * Gövde, sevk kaydı ve dosyanın kendisidir; ikisi birlikte mühürlenir ki
  * bağlamı ayırıp başka bir dosyaya iliştirmek mümkün olmasın.
  */
@@ -157,6 +205,8 @@ export async function sealOneWay(
   const ephemeralPub = new Uint8Array(await subtle.exportKey("raw", ephemeral.publicKey));
   const peer = await subtle.importKey("raw", unb64(verified.x), { name: "X25519" }, false, []);
   const shared = await subtle.deriveBits({ name: "X25519", public: peer }, ephemeral.privateKey, 256);
+  const k = unb64(verified.k);
+  const { ct: kemCt, ss: sharedSecret } = await kemEncap(k);
 
   // Oturum numarası içerikten türetiliyor: alıcı da aynı numarayı hesaplar ve
   // sevk kaydıyla teslim makbuzu aynı numarada buluşur.
@@ -168,11 +218,11 @@ export async function sealOneWay(
   const nonce = globalThis.crypto.getRandomValues(new Uint8Array(12));
   // Salt alıcının kalıcı anahtarını da kapsar: aynı gönderen, farklı alıcı için
   // farklı anahtar türetir.
-  const key = await contentKey(shared, concat(ephemeralPub, unb64(verified.x)));
+  const key = await contentKey(shared, sharedSecret, await hybridSalt(ephemeralPub, kemCt, unb64(verified.x), k));
   const sealed = new Uint8Array(await subtle.encrypt(
     { name: "AES-GCM", iv: nonce, additionalData: WIRE_MAGIC as BufferSource }, key, body as BufferSource));
 
-  return { wire: concat(concat(WIRE_MAGIC, concat(ephemeralPub, nonce)), sealed), dispatch };
+  return { wire: concat(concat(WIRE_MAGIC, concat(concat(ephemeralPub, kemCt), nonce)), sealed), dispatch };
 }
 
 export interface OpenedOneWay {
@@ -185,15 +235,19 @@ export interface OpenedOneWay {
 export async function openOneWay(key: ReceiverKey, wire: Bytes): Promise<OpenedOneWay> {
   const head = WIRE_MAGIC.length;
   rejectOld(wire);
-  if (wire.length < head + 32 + 12 + 16) throw new Error("the one-way transfer is incomplete");
+  if (wire.length < head + 32 + KEM_CT + 12 + 16) throw new Error("the one-way transfer is incomplete");
   for (let i = 0; i < head; i++) if (wire[i] !== WIRE_MAGIC[i]) throw new Error("not a one-way transfer");
+  const kem = requireHybrid(key);
 
   const ephemeralPub = wire.subarray(head, head + 32) as Bytes;
-  const nonce = wire.subarray(head + 32, head + 44);
-  const sealed = wire.subarray(head + 44);
+  const kemCt = wire.subarray(head + 32, head + 32 + KEM_CT) as Bytes;
+  const nonce = wire.subarray(head + 32 + KEM_CT, head + 44 + KEM_CT);
+  const sealed = wire.subarray(head + 44 + KEM_CT);
   const peer = await subtle.importKey("raw", ephemeralPub, { name: "X25519" }, false, []);
   const shared = await subtle.deriveBits({ name: "X25519", public: peer }, key.priv, 256);
-  const aes = await contentKey(shared, concat(ephemeralPub, key.pub));
+  // ML-KEM yanlış şifre metninde hata atmaz, rastgele sır döndürür (örtük ret): GCM etiketi tutmaz.
+  const kemShared = await kemDecap(kem.kem, kemCt);
+  const aes = await contentKey(shared, kemShared, await hybridSalt(ephemeralPub, kemCt, key.pub, kem.kemPub));
 
   let plain: Uint8Array;
   try {

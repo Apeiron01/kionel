@@ -55,7 +55,7 @@ const f1 = Buffer.from("numune,sonuc\nP-1,0.8\nP-2,1.1\n", "utf8"); const f2 = r
 writeFileSync(`${SP}/pkg-sonuc.csv`, f1); writeFileSync(`${SP}/pkg-ham.bin`, f2);
 const a = await browser(9391);
 await a.send("Page.navigate", { url: PKG }); await sleep(3000);
-check("A: paket sürümü ve derlemesi sayfanın altında", new RegExp(`^Kionel offline package ${latest.version.replace(/\./g, "\\.")} · build ${latest.commit}$`).test(await a.ev(`document.getElementById("build-id").textContent`)));
+check("A: paket sürümü ve derlemesi sayfanın altında", new RegExp(`^Kionel offline package ${latest.version.replace(/[.*+?^$(){}|[\]\\]/g, "\\$&")} · build ${latest.commit}$`).test(await a.ev(`document.getElementById("build-id").textContent`)));
 await a.setFile("#license-file", LICENSE); await sleep(1500);
 await a.ev(`document.getElementById("tab-recv").click()`); await sleep(1200);
 await a.ev(`document.querySelector('[data-pair="code"]').click()`);

@@ -2,7 +2,7 @@
 // Bu dosya kalıcı olarak Apache-2.0'dır: kanıtı doğrulama yeteneği
 // Kionel'in var olmaya devam etmesine bağlı olamaz. Bkz. LICENSING-MAP.md
 /** Kullanım: pnpm audit:verify <ledger.json> [makbuz.json ...] */
-import { readFileSync, statSync } from "node:fs";
+import { closeSync, fstatSync, openSync, readFileSync } from "node:fs";
 import {
   verifyAuditLedger, verifyAuditLedgerV2,
   type AuditEntry, type AuditEntryV2, type Receipt, type ReceiptV2,
@@ -14,9 +14,18 @@ if (!ledgerFile) {
   process.exit(2);
 }
 
+/** Boyut sınırı aynı tanıtıcı üzerinden denetlenir: denetim ile okuma arasında dosya değiştirilemez. */
+function readLimited(file: string, max: number, message: string): string {
+  const fd = openSync(file, "r");
+  try {
+    if (fstatSync(fd).size > max) throw new Error(message);
+    return readFileSync(fd, "utf8");
+  } finally {
+    closeSync(fd);
+  }
+}
 function readJson<T>(file: string): T {
-  if (statSync(file).size > 10 * 1024 * 1024) throw new Error(`${file}: doğrulayıcı 10 MB sınırı aşıldı`);
-  return JSON.parse(readFileSync(file, "utf8")) as T;
+  return JSON.parse(readLimited(file, 10 * 1024 * 1024, `${file}: doğrulayıcı 10 MB sınırı aşıldı`)) as T;
 }
 
 try {

@@ -91,7 +91,7 @@ check("kod kullanıldı: olumlu mesaj, kod ekranda", new RegExp(`^ok: Code ${wro
 await b.setFile("#pages-open", files.slice(0, 2)); await sleep(4000);
 check("iki sayfa: eksik, ilerleme ve devam mesajı", /^warn: 12 codes read from 2 images; \d+% of the file so far\. Add photos or scans of the remaining pages/.test(await b.note()), await b.note());
 await b.setFile("#pages-open", files.slice(2)); await sleep(5000);
-check("yanlış kod: dosya tamam ama açılmadı; okunan saklandı, doğru kod istendi", new RegExp(`^warn: The code ${wrong} does not open this file\. Enter the right code: what was read is kept`).test(await b.note()), await b.note());
+check("yanlış kod: dosya tamam ama açılmadı; okunan saklandı, doğru kod istendi", new RegExp(`^warn: The code ${wrong} does not open this file\\. Enter the right code: what was read is kept`).test(await b.note()), await b.note());
 await b.ev(`document.getElementById("code-enter").value = "${code}"; document.getElementById("code-use").click()`); await sleep(3000);
 const result = await b.ev(`document.getElementById("result").textContent`);
 check("doğru kod: yeniden taramadan teslim ve doğrulama", /received and verified/.test(await b.note()) || /download/.test(result), (await b.note()).slice(0, 100));

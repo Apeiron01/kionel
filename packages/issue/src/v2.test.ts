@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { PlatformSigningIdentity } from "@kionel/platform-keys";
 import {
   auditV2BodyBytes,
@@ -18,8 +18,11 @@ import {
   type DispatchV2,
   type Receipt,
 } from "@kionel/crypto";
+import { kemDecap } from "./pq-kem.ts";
 import {
   V2_HANDSHAKE_RECORD_BYTES,
+  V2_OFFER_BYTES,
+  V2_REPLY_BYTES,
   answerOfferV2,
   createOfferV2,
   finishOfferV2,
@@ -28,6 +31,12 @@ import {
   issueQualificationEvidenceV2,
   issueReceiptV2,
 } from "./index.ts";
+
+// Taklit adaptör katmanında: hem yerleşik WebCrypto hem noble yolunu kapsar.
+vi.mock("./pq-kem.ts", async (original) => {
+  const real = await original<typeof import("./pq-kem.ts")>();
+  return { ...real, kemDecap: vi.fn(real.kemDecap) };
+});
 
 const text = (value: string) => new TextEncoder().encode(value);
 
@@ -38,8 +47,8 @@ describe("Kionel v2 P-256 wire", () => {
     const answered = await answerOfferV2(senderIdentity, offer);
     const receiver = await finishOfferV2(pending, answered.reply);
 
-    expect(offer).toHaveLength(V2_HANDSHAKE_RECORD_BYTES);
-    expect(answered.reply).toHaveLength(V2_HANDSHAKE_RECORD_BYTES);
+    expect(offer).toHaveLength(V2_OFFER_BYTES);
+    expect(answered.reply).toHaveLength(V2_REPLY_BYTES);
     expect(receiver.wireVersion).toBe(2);
     expect(receiver.sas).toBe(answered.session.sas);
     expect(receiver.sasMarks).toEqual(answered.session.sasMarks);
@@ -66,9 +75,34 @@ describe("Kionel v2 P-256 wire", () => {
     roleReflection[1] = 2;
     await expect(answerOfferV2(sender, roleReflection)).rejects.toThrow("rol");
 
+    // Eski klasik kayıt (204 B, ML-KEM yok) kabul edilmez: sürüm düşürme yok.
+    await expect(answerOfferV2(sender, bytes(offer.subarray(0, 204)))).rejects.toThrow("v2");
+
     const answered = await answerOfferV2(sender, offer);
     await finishOfferV2(pending, answered.reply);
     await expect(finishOfferV2(pending, answered.reply)).rejects.toThrow("zaten kullanıldı");
+  });
+
+  it("binds the ML-KEM data to the signed record (key and ciphertext tampering rejected)", async () => {
+    const [receiver, sender] = await Promise.all([identity("receiver"), identity("sender")]);
+    const { offer, pending } = await createOfferV2(receiver);
+    const swappedKey = bytes(offer);
+    swappedKey[V2_HANDSHAKE_RECORD_BYTES + 5] ^= 1;
+    await expect(answerOfferV2(sender, swappedKey)).rejects.toThrow("ML-KEM");
+
+    const answered = await answerOfferV2(sender, offer);
+    const swappedCt = bytes(answered.reply);
+    swappedCt[V2_REPLY_BYTES - 1] ^= 1;
+    await expect(finishOfferV2(pending, swappedCt)).rejects.toThrow("ML-KEM");
+  });
+
+  it("derives the session from the ML-KEM secret too (wrong ML-KEM secret alone fails key confirmation)", async () => {
+    const [receiver, sender] = await Promise.all([identity("receiver"), identity("sender")]);
+    const { offer, pending } = await createOfferV2(receiver);
+    const answered = await answerOfferV2(sender, offer);
+    // X25519, kayıtlar ve özetler aynı; yalnız ML-KEM sırrı farklı.
+    vi.mocked(kemDecap).mockResolvedValueOnce(new Uint8Array(32));
+    await expect(finishOfferV2(pending, answered.reply)).rejects.toThrow("anahtar teyidi");
   });
 
   it("uses canonical low-S IEEE P1363 signatures and rejects high-S twins", async () => {

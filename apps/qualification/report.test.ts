@@ -36,7 +36,7 @@ test("release kaynak özeti Windows native host kaynaklarını dışarıda bıra
   expect(manifest).toHaveProperty("native/windows/Kionel.WindowsKeyHost/KeyHost.cs");
   expect(manifest).toHaveProperty("native/windows/Kionel.WindowsKeyHost/Kionel.WindowsKeyHost.csproj");
   expect(Object.keys(manifest).some((path) => path.includes("/bin/") || path.includes("/obj/"))).toBe(false);
-});
+}, 30_000); // tüm depoyu özetler: yük altında (Windows, paralel koşu) 5 sn yetmiyor
 
 test("cihaz matrisi yalnız geçerli cihaz imzalarını kabul eder", async () => {
   const run = await issueQualificationEvidence(await createIdentity(), {
