@@ -66,6 +66,8 @@ code { font: 500 .9em var(--o-mono); color: var(--o-violet); }
 .cards section { background: var(--o-surface); border: 1px solid var(--o-border); border-radius: 14px; padding: 24px; }
 .cards section .eyebrow { margin-bottom: 10px; }
 .cards p { margin: 0; }
+.cards .num { font-size: 2.6rem; line-height: 1; margin-bottom: 10px; }
+.faq h3 { font-size: 1.1rem; margin-top: 28px; }
 
 .terminal { background: #07050c; border: 1px solid var(--o-border); border-radius: 14px; padding: 20px 22px; font: 500 14px/1.7 var(--o-mono); color: var(--o-muted); overflow-x: auto; white-space: pre; }
 .terminal .fail { color: var(--o-accent); }
