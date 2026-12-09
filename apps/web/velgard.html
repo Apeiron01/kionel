@@ -1,20 +1,20 @@
 <!doctype html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer">
-<title>Ovra · Stop AI coding agents from passing by weakening the checks</title>
-<meta name="description" content="Ovra checks every pull request for deleted, skipped or weakened tests and switched-off CI steps, then runs the tests as they were before the change against the new code. A product from Kionel.">
-<link rel="icon" href="/ovra/logo.svg" type="image/svg+xml">
+<title>Velgard · Stop AI coding agents from passing by weakening the checks</title>
+<meta name="description" content="Velgard checks every pull request for deleted, skipped or weakened tests and switched-off CI steps, then runs the tests as they were before the change against the new code. A product from Kionel.">
+<link rel="icon" href="/velgard/logo.svg" type="image/svg+xml">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/source-serif-4-600-latin.woff2">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/ibm-plex-sans-400-latin.woff2">
-<link rel="stylesheet" href="/src/ovra.css">
-<!-- launch-meta --><meta name="robots" content="index,follow"><link rel="canonical" href="https://kionel.com/ovra.html"><!-- /launch-meta --></head><body data-page="ovra"><a class="skip" href="#main">Skip to content</a>
+<link rel="stylesheet" href="/src/velgard.css">
+<!-- launch-meta --><meta name="robots" content="index,follow"><link rel="canonical" href="https://kionel.com/velgard.html"><!-- /launch-meta --></head><body data-page="velgard"><a class="skip" href="#main">Skip to content</a>
 <header>
-<a class="mark" href="/ovra.html"><img src="/ovra/logo.svg" alt="" width="34" height="34"><b>Ovra</b></a>
-<nav aria-label="Ovra"><a href="#how">How it works</a><a href="#plans">Free and Team</a><a href="#limits">Limits</a><a href="/contact.html">Contact</a><a class="back" href="/index.html">← Kionel</a></nav>
+<a class="mark" href="/velgard.html"><img src="/velgard/logo.svg" alt="" width="34" height="34"><b>Velgard</b></a>
+<nav aria-label="Velgard"><a href="#how">How it works</a><a href="#plans">Free and Team</a><a href="#limits">Limits</a><a href="/contact.html">Contact</a><a class="back" href="/index.html">← Kionel</a></nav>
 </header>
 <main id="main">
 <section class="hero">
 <p class="eyebrow">AI coding agent safety</p>
-<h1>Your agent says the tests pass. Ovra checks whether it weakened them.</h1>
-<p class="lead">Coding agents sometimes make a task "pass" by deleting a test, skipping it, loosening an assertion or switching off a CI step. Their own run then says green. Ovra reviews every pull request for exactly that, and runs the tests <strong>as they were before the change</strong> against the new code.</p>
+<h1>Your agent says the tests pass. Velgard checks whether it weakened them.</h1>
+<p class="lead">Coding agents sometimes make a task "pass" by deleting a test, skipping it, loosening an assertion or switching off a CI step. Their own run then says green. Velgard reviews every pull request for exactly that, and runs the tests <strong>as they were before the change</strong> against the new code.</p>
 <div class="actions"><a class="button" href="/contact.html">Become a design partner</a><a class="button ghost" href="#how">See how it works</a></div>
 <p class="status">Early access · working with a small number of teams</p>
 </section>
@@ -41,15 +41,15 @@ verdict       <span class="fail">FAIL</span>                 signed · journal s
 <h2>Where it runs</h2>
 <div class="cards">
 <section><p class="eyebrow">Pull requests</p><h3>GitHub Action</h3><p>A verdict, the findings and a job summary on every pull request.</p></section>
-<section><p class="eyebrow">While the agent works</p><h3>Claude Code hooks</h3><p>Before a tool runs, Ovra can deny it or ask you; it never approves on its own. When the agent stops, the same verification runs and blocks once on a failure.</p></section>
-<section><p class="eyebrow">Stronger isolation</p><h3>Enforce mode</h3><p>The agent's container mounts the protected directory read-only, with no network and no Ovra keys. The only write path is Ovra's own enforcement process.</p></section>
+<section><p class="eyebrow">While the agent works</p><h3>Claude Code hooks</h3><p>Before a tool runs, Velgard can deny it or ask you; it never approves on its own. When the agent stops, the same verification runs and blocks once on a failure.</p></section>
+<section><p class="eyebrow">Stronger isolation</p><h3>Enforce mode</h3><p>The agent's container mounts the protected directory read-only, with no network and no Velgard keys. The only write path is Velgard's own enforcement process.</p></section>
 </div>
 
 <h2>Built to be checked</h2>
 <ul>
 <li>Signatures are hybrid ES256 and ML-DSA-65 (FIPS 204): both must verify, and removing the post-quantum signature is rejected.</li>
 <li>Records verify without us. Your code stays in your CI; only a 32-byte digest goes to the timestamp service.</li>
-<li>From the makers of <a href="/index.html">Kionel</a>, the verifiable file handover for isolated laboratory systems. Ovra reuses Kionel’s signing and timestamp code.</li>
+<li>From the makers of <a href="/index.html">Kionel</a>, the verifiable file handover for isolated laboratory systems. Velgard reuses Kionel’s signing and timestamp code.</li>
 </ul>
 
 <h2 id="plans">Free and Team</h2>
@@ -79,5 +79,5 @@ verdict       <span class="fail">FAIL</span>                 signed · journal s
 <div class="actions"><a class="button" href="/contact.html">Become a design partner</a></div>
 </section>
 </main>
-<footer><span>Ovra is a Kionel product · © 2026 Kionel</span><a href="/index.html">Kionel</a><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a><a href="/impressum.html">Impressum</a></footer>
+<footer><span>Velgard is a Kionel product · © 2026 Kionel</span><a href="/index.html">Kionel</a><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a><a href="/impressum.html">Impressum</a></footer>
 </body></html>
