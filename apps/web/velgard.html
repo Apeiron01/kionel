@@ -54,22 +54,22 @@ verdict       <span class="fail">FAIL</span>                 signed · journal s
 
 <h2 id="plans">Free and Team</h2>
 <table>
-<thead><tr><th></th><th>Free (AGPL)</th><th>Team (commercial)</th></tr></thead>
+<thead><tr><th></th><th>Free (open source, Apache-2.0)</th><th>Team (commercial)</th></tr></thead>
 <tbody>
 <tr><td>Per-pull-request verdict, findings, frozen tests, job summary</td><td class="y">yes</td><td class="y">yes</td></tr>
 <tr><td>Claude Code hooks (deny or ask, verify on stop)</td><td class="y">yes</td><td class="y">yes</td></tr>
 <tr><td>Team report across pull requests: rules, agents versus people, what the frozen tests caught, artefact hashes</td><td>—</td><td class="y">yes</td></tr>
-<tr><td>Offline licence; no data leaves your CI</td><td>—</td><td class="y">yes</td></tr>
+<tr><td>No code or data leaves your machines (the licence renews once a day; it sends only the key, version and developer count)</td><td>—</td><td class="y">yes</td></tr>
 </tbody>
 </table>
-<p>Team pricing is set with design partners.</p>
+<p>Team: 49.99 USD a month for a team of up to 10 developers, with a 14-day trial. The free version is on <a href="https://github.com/Apeiron01/p25-verify">GitHub</a>; the method and measurements are in the <a href="https://doi.org/10.5281/zenodo.24989439">technical report</a>.</p>
 
 <h2 id="limits">Limits, stated</h2>
 <ul>
 <li>Pattern analysis misses semantic tricks, such as special-casing the exact test inputs.</li>
 <li>Frozen tests protect only the behaviour the existing tests cover.</li>
 <li>A legitimate change to tests or CI also fails until a person approves it.</li>
-<li>The false-positive rate on real repositories has not been measured yet.</li>
+<li>On 30 merged commits of one open-source library, the frozen tests raised no false alarm; 5 changes to CI, lint or test scripts were sent to a person, as designed. More repositories still need measuring.</li>
 <li>Frozen tests run the agent's code on your CI runner; use an isolated runner.</li>
 </ul>
 
