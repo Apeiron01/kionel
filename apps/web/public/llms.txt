@@ -119,3 +119,7 @@ Facts a summary should keep:
 - Limits: pattern analysis misses semantic tricks such as special-casing the exact test inputs; frozen tests protect only behaviour the existing tests cover; frozen tests run the agent's code, so use an isolated CI runner.
 - Free edition: open source, Apache-2.0, https://github.com/Apeiron01/p25-verify. Team edition: 49.99 USD a month or 499.99 USD a year for up to 10 developers, 14-day trial; adds a team report across pull requests. No code leaves the customer's machines; the licence renews once a day with only key, version and developer count.
 - Raw results: https://github.com/Apeiron01/p25-verify (eval/results). Technical report (method): https://doi.org/10.5281/zenodo.24989438
+- Guide: [How to stop an AI coding agent from deleting, skipping or weakening tests](https://kionel.com/stop-ai-agent-weakening-tests.html): protected paths, test-diff review, base-commit tests, CI rules, hooks
+- Guide: [The agent said the tests pass, but they do not: how to verify its claim](https://kionel.com/verify-ai-agent-tests-pass.html): clean checkout, exit codes, skipped tests, snapshots, thresholds
+- Guide: [Claude Code hooks for test integrity: PreToolUse, PostToolUse and Stop](https://kionel.com/claude-code-hooks-test-integrity.html): working settings and scripts
+- Guide: [Frozen tests: verify an agent's changes against the tests of the base commit](https://kionel.com/frozen-tests-verify-agent-changes.html): script, CI, slow suites run once per commit, shared and omitted directories for large repositories

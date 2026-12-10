@@ -571,3 +571,7 @@ td.warn { color: var(--warning); }
 
 /* Almanca bileşik kelimeler dar ekranda satır sonunda bölünsün. */
 :lang(de) p, :lang(de) li, :lang(de) td { hyphens: auto; overflow-wrap: break-word; }
+
+/* Kod blokları (rehber sayfaları): yatay kaydırma, sayfa taşmaz. */
+pre:has(> code[class^="language-"]) { max-width: min(100%, 92ch); margin: 0 0 24px; padding: 16px 18px; overflow-x: auto; background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: var(--radius); font: 400 .88rem/1.55 var(--font-mono); color: var(--text-primary); tab-size: 2; }
+pre > code[class^="language-"] { font: inherit; color: inherit; overflow-wrap: normal; }
