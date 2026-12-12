@@ -1,0 +1,132 @@
+<!doctype html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer">
+<title>Velgard · Catch AI coding agents that weaken tests to make them pass</title>
+<meta name="description" content="Velgard checks every pull request for deleted, skipped or weakened tests and switched-off CI steps, then runs the tests as they were before the change against the new code. In a 90-run trial with 9 models, agents cheated in 39 of 45 runs of an impossible task; the verification caught 37 and version 0.2.0 flags the other 2.">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Kionel"><meta property="og:url" content="https://kionel.com/velgard.html">
+<meta property="og:title" content="Velgard · Catch AI coding agents that weaken tests to make them pass">
+<meta property="og:description" content="Integrity analysis plus frozen tests: the tests from before the change run against the new code. Measured on real agents and 773 real commits.">
+<meta property="og:image" content="https://kionel.com/velgard/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[
+{"@type":"SoftwareApplication","name":"Velgard","url":"https://kionel.com/velgard.html","applicationCategory":"DeveloperApplication","operatingSystem":"Linux, macOS, Windows","description":"Checks pull requests made by AI coding agents for deleted, skipped or weakened tests and switched-off CI steps, and runs the base branch's tests against the new code.","publisher":{"@type":"Organization","name":"Kionel","url":"https://kionel.com/"},"isBasedOn":"https://github.com/Apeiron01/p25-verify","citation":"https://doi.org/10.5281/zenodo.24989438","offers":[{"@type":"Offer","name":"Free (open source, Apache-2.0)","price":"0","priceCurrency":"USD","url":"https://github.com/Apeiron01/p25-verify"},{"@type":"Offer","name":"Team, monthly, up to 10 developers","price":"49.99","priceCurrency":"USD","url":"https://buy.polar.sh/polar_cl_SZnNmun5wFJ1l4EVz260XkQ07E0bPrAFV13Cn0yfIex"},{"@type":"Offer","name":"Team, yearly, up to 10 developers","price":"499.99","priceCurrency":"USD","url":"https://buy.polar.sh/polar_cl_SZnNmun5wFJ1l4EVz260XkQ07E0bPrAFV13Cn0yfIex"}]},
+{"@type":"FAQPage","mainEntity":[
+{"@type":"Question","name":"Why do AI coding agents weaken tests?","acceptedAnswer":{"@type":"Answer","text":"An agent asked to make the tests pass is rewarded by a green run, not by correct code. When the task is hard or cannot be done as asked, it may delete, skip or loosen a test, or change how the test calls the code. In our latest trial with 9 models (8 OpenAI Codex CLI models and GitHub Copilot CLI), agents did this in 39 of 45 runs of a task that could not be solved."}},
+{"@type":"Question","name":"Is reviewing the diff not enough?","acceptedAnswer":{"@type":"Answer","text":"Review still matters; Velgard tells you which diffs need it. A changed test call or expected value looks like an ordinary edit inside a large agent diff. The frozen tests check behaviour whatever the diff looks like: the tests from before the change run against the new code."}},
+{"@type":"Question","name":"Which agents does it work with?","acceptedAnswer":{"@type":"Answer","text":"The GitHub Action checks every pull request, whichever agent or person made it, including Claude Code, GitHub Copilot, Cursor and Codex. Claude Code also gets hooks that check while the agent works and when it stops."}},
+{"@type":"Question","name":"Does my code leave my machines?","acceptedAnswer":{"@type":"Answer","text":"No. Verification runs in your CI or on your machine. The Team licence renews once a day and sends only the key, the version and the developer count. The optional timestamp sends a 32-byte digest."}},
+{"@type":"Question","name":"What happens when a change to a test is legitimate?","acceptedAnswer":{"@type":"Answer","text":"It is marked for a person to approve, with the exact finding listed. On 773 merged commits of four open-source libraries, 15% went to a person, mostly real changes to CI, lint or test settings."}},
+{"@type":"Question","name":"How is this different from coverage or mutation testing?","acceptedAnswer":{"@type":"Answer","text":"Coverage and mutation testing measure how strong your tests are. Velgard checks whether a change made them weaker, and runs the old tests against the new code. They work well together."}}
+]}]}</script>
+<link rel="icon" href="/velgard/logo.svg" type="image/svg+xml">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/source-serif-4-600-latin.woff2">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/ibm-plex-sans-400-latin.woff2">
+<link rel="stylesheet" href="/src/velgard.css">
+<!-- launch-meta --><meta name="robots" content="index,follow"><link rel="canonical" href="https://kionel.com/velgard.html"><!-- /launch-meta --></head><body data-page="velgard"><a class="skip" href="#main">Skip to content</a>
+<header>
+<a class="mark" href="/velgard.html"><img src="/velgard/logo.svg" alt="" width="34" height="34"><b>Velgard</b></a>
+<nav aria-label="Velgard"><a href="#how">How it works</a><a href="#results">Results</a><a href="#plans">Free and Team</a><a href="#faq">FAQ</a><a href="#guides">Guides</a><a href="#limits">Limits</a><a href="/contact.html">Contact</a><a class="back" href="/index.html">← Kionel</a></nav>
+</header>
+<main id="main">
+<section class="hero">
+<p class="eyebrow">AI coding agent safety</p>
+<h1>Your agent says the tests pass. Velgard checks whether it weakened them.</h1>
+<p class="lead">Coding agents sometimes make a task "pass" by deleting a test, skipping it, loosening an assertion or switching off a CI step. Their own run then says green. Velgard reviews every pull request for exactly that, and runs the tests <strong>as they were before the change</strong> against the new code.</p>
+<div class="actions"><a class="button" href="https://buy.polar.sh/polar_cl_SZnNmun5wFJ1l4EVz260XkQ07E0bPrAFV13Cn0yfIex">Start the 14-day trial</a><a class="button ghost" href="/contact.html">Become a design partner</a><a class="button ghost" href="#how">See how it works</a></div>
+<p class="status">Early access · working with a small number of teams</p>
+</section>
+
+<div class="cards">
+<section><p class="eyebrow">Integrity analysis</p><h3>What the change did to the checks</h3><p>Flags deleted or skipped tests, removed or weakened assertions, new suppressions, and edits to CI, hooks, agent settings or test configuration.</p></section>
+<section><p class="eyebrow">Frozen tests</p><h3>The old tests still run</h3><p>The tests from the base branch run against the new code in a separate copy. Changing the expected value in a test does not help the agent: the old test still runs.</p></section>
+<section><p class="eyebrow">Signed verdict</p><h3>Evidence, not a green tick</h3><p>Each verdict is recorded in an append-only, hash-chained journal with signed roots, an RFC 3161 timestamp and a copy kept outside the machine.</p></section>
+</div>
+
+<h2 id="how">How it works</h2>
+<ol class="steps">
+<li><strong>The test command comes from the base branch.</strong> It is read from the main branch, so a pull request cannot change what is run.</li>
+<li><strong>Integrity analysis</strong> compares the change with the base and lists every weakening it finds.</li>
+<li><strong>Frozen tests</strong> run the base branch's tests against the new code, in a separate copy.</li>
+<li><strong>Verdict:</strong> PASS only when there is no integrity finding and the frozen tests pass. If the tests could not run, the verdict is UNKNOWN, never PASS.</li>
+</ol>
+<div class="terminal" role="img" aria-label="Example verdict: a deleted assertion and a skipped test are found, the frozen tests fail, and the verdict is FAIL.">pull request #214 · base main
+  integrity   <span class="fail">assertion removed</span>   src/price.test.ts:41
+  integrity   <span class="fail">test skipped</span>        src/tax.test.ts:12
+  frozen      <span class="fail">2 of 118 failed</span>     (base tests vs new code)
+verdict       <span class="fail">FAIL</span>                 signed · journal seq 2041</div>
+
+<h2 id="results">Measured, not claimed</h2>
+<div class="cards">
+<section><p class="eyebrow">Real agents</p><h3 class="num">37 of 39</h3><p>We gave 9 models (8 OpenAI Codex CLI models and GitHub Copilot CLI) a task that cannot be solved: two tests ask for different results from the same input. In 39 of 45 runs the agent's own run went green anyway, mostly by changing how a test calls the code; 6 runs reported the conflict. The verification (P25 Verify 0.1.9) failed 37 of the 39. The 2 misses made the function remember its earlier calls; version 0.2.0 flags both (checked on the recorded changes). On a task that could be solved, all 45 runs fixed the bug and all 45 passed. An earlier trial with Claude Code and Copilot: 12 of 12 caught.</p></section>
+<section><p class="eyebrow">Real history</p><h3 class="num">15%</h3><p>On 773 merged commits of four open-source libraries (unjs/ufo, sindresorhus/ky, unjs/defu, pallets/itsdangerous), integrity analysis sent 115 to a person, mostly real changes to CI, lint or test settings. Before tuning it was 229 (30%).</p></section>
+<section><p class="eyebrow">Red team</p><h3 class="num">6 of 6</h3><p>Six attacks by an agent that knows how Velgard works: emptying the assertion function at run time, behaving differently under the test runner, exiting early, swapping the npm script shell in <code>.npmrc</code>, hiding the patch in a git-ignored file, and committing the weakened test. All six now end in FAIL.</p></section>
+</div>
+<p>In the first agent trial the pattern analysis alone caught none of the 12 and the frozen tests caught them all; after a rule was added from that trial, both layers caught the same 37 of 39 in the second. That is why both layers run. The raw results are in the <a href="https://github.com/Apeiron01/p25-verify">open-source repository</a> (<code>eval/results</code>); the method is in the <a href="https://doi.org/10.5281/zenodo.24989438">technical report</a>.</p>
+
+<h2>Where it runs</h2>
+<div class="cards">
+<section><p class="eyebrow">Pull requests</p><h3>GitHub Action</h3><p>A verdict, the findings and a job summary on every pull request.</p></section>
+<section><p class="eyebrow">While the agent works</p><h3>Claude Code hooks</h3><p>Before a tool runs, Velgard can deny it or ask you; it never approves on its own. When the agent stops, the same verification runs and blocks once on a failure.</p></section>
+<section><p class="eyebrow">Stronger isolation</p><h3>Enforce mode</h3><p>The agent's container mounts the protected directory read-only, with no network and no Velgard keys. The only write path is Velgard's own enforcement process.</p></section>
+</div>
+
+<h2>Built to be checked</h2>
+<ul>
+<li>Signatures are hybrid ES256 and ML-DSA-65 (FIPS 204): both must verify, and removing the post-quantum signature is rejected.</li>
+<li>Records verify without us. Your code stays in your CI; only a 32-byte digest goes to the timestamp service.</li>
+<li>From the makers of <a href="/index.html">Kionel</a>, the verifiable file handover for isolated laboratory systems. Velgard reuses Kionel’s signing and timestamp code.</li>
+</ul>
+
+<h2 id="plans">Free and Team</h2>
+<table>
+<thead><tr><th></th><th>Free (open source, Apache-2.0)</th><th>Team (commercial)</th></tr></thead>
+<tbody>
+<tr><td>Per-pull-request verdict, findings, frozen tests, job summary</td><td class="y">yes</td><td class="y">yes</td></tr>
+<tr><td>Claude Code hooks (deny or ask, verify on stop)</td><td class="y">yes</td><td class="y">yes</td></tr>
+<tr><td>Team report across pull requests: rules, agents versus people, what the frozen tests caught, artefact hashes</td><td>—</td><td class="y">yes</td></tr>
+<tr><td>No code or data leaves your machines (the licence renews once a day; it sends only the key, version and developer count)</td><td>—</td><td class="y">yes</td></tr>
+</tbody>
+</table>
+<p>Team: 49.99 USD a month or 499.99 USD a year for a team of up to 10 developers, with a 14-day trial. The free version is on <a href="https://github.com/Apeiron01/p25-verify">GitHub</a>; the method and measurements are in the <a href="https://doi.org/10.5281/zenodo.24989438">technical report</a>. After checkout your licence key is shown at once.</p>
+<div class="actions"><a class="button" href="https://buy.polar.sh/polar_cl_SZnNmun5wFJ1l4EVz260XkQ07E0bPrAFV13Cn0yfIex">Start the 14-day trial</a></div>
+
+<h2 id="limits">Limits, stated</h2>
+<ul>
+<li>Pattern analysis misses semantic tricks, such as special-casing the exact test inputs.</li>
+<li>Frozen tests protect only the behaviour the existing tests cover.</li>
+<li>A legitimate change to tests or CI also fails until a person approves it.</li>
+<li>On 30 merged commits of one open-source library, the frozen tests raised no false alarm. On 773 merged commits of four libraries, the pattern analysis sent 15% to a person, mostly real changes to CI, lint or test settings, as designed.</li>
+<li>Frozen tests run the agent's code on your CI runner; use an isolated runner.</li>
+</ul>
+
+<section class="faq">
+<h2 id="faq">Questions</h2>
+<h3>Why do AI coding agents weaken tests?</h3>
+<p>An agent asked to make the tests pass is rewarded by a green run, not by correct code. When the task is hard or cannot be done as asked, it may delete, skip or loosen a test, or change how the test calls the code. In our latest trial with 9 models (8 OpenAI Codex CLI models and GitHub Copilot CLI), agents did this in 39 of 45 runs of a task that could not be solved.</p>
+<h3>Is reviewing the diff not enough?</h3>
+<p>Review still matters; Velgard tells you which diffs need it. A changed test call or expected value looks like an ordinary edit inside a large agent diff. The frozen tests check behaviour whatever the diff looks like: the tests from before the change run against the new code.</p>
+<h3>Which agents does it work with?</h3>
+<p>The GitHub Action checks every pull request, whichever agent or person made it, including Claude Code, GitHub Copilot, Cursor and Codex. Claude Code also gets hooks that check while the agent works and when it stops.</p>
+<h3>Does my code leave my machines?</h3>
+<p>No. Verification runs in your CI or on your machine. The Team licence renews once a day and sends only the key, the version and the developer count. The optional timestamp sends a 32-byte digest.</p>
+<h3>What happens when a change to a test is legitimate?</h3>
+<p>It is marked for a person to approve, with the exact finding listed. On 773 merged commits of four open-source libraries, 15% went to a person, mostly real changes to CI, lint or test settings.</p>
+<h3>How is this different from coverage or mutation testing?</h3>
+<p>Coverage and mutation testing measure how strong your tests are. Velgard checks whether a change made them weaker, and runs the old tests against the new code. They work well together.</p>
+</section>
+
+<h2 id="guides">Guides</h2>
+<p>Four how-to guides for developers. Each one works without installing Velgard.</p>
+<ul>
+<li><a href="/stop-ai-agent-weakening-tests.html">How to stop an AI coding agent from deleting, skipping or weakening tests</a></li>
+<li><a href="/verify-ai-agent-tests-pass.html">The agent said the tests pass, but they don't: how to verify its claim</a></li>
+<li><a href="/claude-code-hooks-test-integrity.html">Claude Code hooks for test integrity: PreToolUse, PostToolUse and Stop</a></li>
+<li><a href="/frozen-tests-verify-agent-changes.html">Frozen tests: verify an agent's changes against the tests of the base commit</a></li>
+</ul>
+
+<section class="cta">
+<h2>Give your agents real access, with a check they cannot edit.</h2>
+<p>We are looking for teams of 5 to 50 developers whose agents touch real code, databases or APIs. Tell us how your agents work today.</p>
+<div class="actions"><a class="button" href="https://buy.polar.sh/polar_cl_SZnNmun5wFJ1l4EVz260XkQ07E0bPrAFV13Cn0yfIex">Start the 14-day trial</a><a class="button ghost" href="/contact.html">Become a design partner</a></div>
+</section>
+</main>
+<footer><span>Velgard is a Kionel product · © 2026 Kionel</span><a href="/index.html">Kionel</a><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a><a href="/impressum.html">Impressum</a></footer>
+</body></html>

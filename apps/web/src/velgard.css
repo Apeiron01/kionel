@@ -1,14 +1,14 @@
 /**
- * Ovra — Kionel'in yapay zekâ ajanı güvenliği ürünü. Kendi kimliği var:
+ * Velgard — Kionel'in yapay zekâ ajanı güvenliği ürünü. Kendi kimliği var:
  * Kionel'in teal/mint paletinden ve Plex başlıklarından bilerek ayrılır
  * (mürdüm-siyah zemin, kor turuncusu vurgu, serif başlık). Kionel menüsündeki
- * geçiş düğmesi aynı renkleri funnel.css'te `.ovra-switch` olarak taşır.
+ * geçiş düğmesi aynı renkleri funnel.css'te `.velgard-switch` olarak taşır.
  */
-@font-face { font-family: OvraSans; font-weight: 400; font-display: swap; src: url('/fonts/ibm-plex-sans-400-latin.woff2') format('woff2'); }
-@font-face { font-family: OvraSans; font-weight: 600; font-display: swap; src: url('/fonts/ibm-plex-sans-600-latin.woff2') format('woff2'); }
-@font-face { font-family: OvraMono; font-weight: 500; font-display: swap; src: url('/fonts/ibm-plex-mono-500-latin.woff2') format('woff2'); }
-@font-face { font-family: OvraSerif; font-weight: 400; font-display: swap; src: url('/fonts/source-serif-4-400-latin.woff2') format('woff2'); }
-@font-face { font-family: OvraSerif; font-weight: 600; font-display: swap; src: url('/fonts/source-serif-4-600-latin.woff2') format('woff2'); }
+@font-face { font-family: VelgardSans; font-weight: 400; font-display: swap; src: url('/fonts/ibm-plex-sans-400-latin.woff2') format('woff2'); }
+@font-face { font-family: VelgardSans; font-weight: 600; font-display: swap; src: url('/fonts/ibm-plex-sans-600-latin.woff2') format('woff2'); }
+@font-face { font-family: VelgardMono; font-weight: 500; font-display: swap; src: url('/fonts/ibm-plex-mono-500-latin.woff2') format('woff2'); }
+@font-face { font-family: VelgardSerif; font-weight: 400; font-display: swap; src: url('/fonts/source-serif-4-400-latin.woff2') format('woff2'); }
+@font-face { font-family: VelgardSerif; font-weight: 600; font-display: swap; src: url('/fonts/source-serif-4-600-latin.woff2') format('woff2'); }
 
 :root {
   --o-bg: #0d0a14;
@@ -20,9 +20,9 @@
   --o-accent-strong: #ffa364;
   --o-accent-ink: #1d0e02;
   --o-violet: #a68bff;
-  --o-sans: OvraSans, system-ui, sans-serif;
-  --o-serif: OvraSerif, Georgia, serif;
-  --o-mono: OvraMono, ui-monospace, monospace;
+  --o-sans: VelgardSans, system-ui, sans-serif;
+  --o-serif: VelgardSerif, Georgia, serif;
+  --o-mono: VelgardMono, ui-monospace, monospace;
   color-scheme: dark;
 }
 
@@ -66,6 +66,8 @@ code { font: 500 .9em var(--o-mono); color: var(--o-violet); }
 .cards section { background: var(--o-surface); border: 1px solid var(--o-border); border-radius: 14px; padding: 24px; }
 .cards section .eyebrow { margin-bottom: 10px; }
 .cards p { margin: 0; }
+.cards .num { font-size: 2.6rem; line-height: 1; margin-bottom: 10px; }
+.faq h3 { font-size: 1.1rem; margin-top: 28px; }
 
 .terminal { background: #07050c; border: 1px solid var(--o-border); border-radius: 14px; padding: 20px 22px; font: 500 14px/1.7 var(--o-mono); color: var(--o-muted); overflow-x: auto; white-space: pre; }
 .terminal .fail { color: var(--o-accent); }

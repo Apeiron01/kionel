@@ -1,0 +1,153 @@
+<!doctype html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>Frozen tests: verify AI agent changes against the base commit's tests · Kionel</title><meta name="description" content="Run the tests from the base commit against an AI agent's changes: a tested bash script, CI setup, once-per-commit runs for slow suites, shared and omitted directories for big repos."><meta property="og:type" content="article"><meta property="og:site_name" content="Kionel"><meta property="og:url" content="https://kionel.com/frozen-tests-verify-agent-changes.html"><meta property="og:title" content="Frozen tests: verify AI agent changes against the base commit's tests · Kionel"><meta property="og:description" content="Run the tests from the base commit against an AI agent's changes: a tested bash script, CI setup, once-per-commit runs for slow suites, shared and omitted directories for big repos."><meta property="og:image" content="https://kionel.com/velgard/og.png"><meta name="twitter:card" content="summary_large_image"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/ibm-plex-sans-400-latin.woff2"><link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/ibm-plex-sans-600-latin.woff2"><link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/ibm-plex-mono-500-latin.woff2"><link rel="stylesheet" href="/src/funnel.css"><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"HowTo","name":"Run the tests of the base commit against an AI agent's changes","description":"Run the tests from the base commit against an AI agent's changes: a tested bash script, CI setup, once-per-commit runs for slow suites, shared and omitted directories for big repos.","url":"https://kionel.com/frozen-tests-verify-agent-changes.html","inLanguage":"en","datePublished":"2026-12-10","author":{"@type":"Person","name":"Taha Bayar","sameAs":["https://orcid.org/0009-0009-6247-4985","https://apeiron01.github.io/"]},"publisher":{"@type":"Organization","name":"Kionel","url":"https://kionel.com"},"step":[{"@type":"HowToStep","position":1,"name":"Copy the project into a separate directory","text":"Copy tracked and untracked files that are not ignored, without .git, into a temporary directory."},{"@type":"HowToStep","position":2,"name":"Overwrite the test files with their base versions","text":"Write every test file, snapshot, mock, fixture under a test folder and test setup file from the base commit over the copy. A test file the agent added can stay."},{"@type":"HowToStep","position":3,"name":"Link large unchanged directories","text":"Link directories such as node_modules instead of copying them, and leave out data that the tests never read."},{"@type":"HowToStep","position":4,"name":"Run the test command from the base","text":"Run a command that the change under review cannot alter, for example a script read from the base branch, in the copy."},{"@type":"HowToStep","position":5,"name":"Use the exit code as the verdict","text":"A non-zero exit code means the new code does not satisfy the original tests."}]},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What are frozen tests?","acceptedAnswer":{"@type":"Answer","text":"The test files of the base commit, run against the new code in a separate copy of the project. If an agent edited, skipped or deleted a test, the copy uses the original, so changing the test gains nothing."}},{"@type":"Question","name":"How do I stop the agent from changing the command that runs the frozen tests?","acceptedAnswer":{"@type":"Answer","text":"Take the command, and the script that holds it, from the base branch. In CI, read the script with git show from the base ref and pipe it to bash, so the pull request cannot edit it."}},{"@type":"Question","name":"How do I run frozen tests on a suite that takes many minutes?","acceptedAnswer":{"@type":"Answer","text":"Run them once for each clean commit and remember the result, for example with a stamp file keyed by the commit and the base, and run them in CI on every pull request. Uncommitted changes should always run."}},{"@type":"Question","name":"How do I keep the copy small in a large repository?","acceptedAnswer":{"@type":"Answer","text":"Link directories that the tests need and the agent does not change (dependencies, a build or import cache) and leave out directories the tests never read (raw art, captures). A test run that writes into a linked directory writes into the original."}},{"@type":"Question","name":"Do frozen tests catch an agent that special-cases the test inputs?","acceptedAnswer":{"@type":"Answer","text":"No. Code that returns the right answer only for the inputs the tests use passes the original tests too. Frozen tests also protect only the behaviour that the existing tests cover."}}]}]}</script><!-- launch-meta --><meta name="robots" content="index,follow"><link rel="canonical" href="https://kionel.com/frozen-tests-verify-agent-changes.html"><!-- /launch-meta --></head><body data-page="frozen-tests-verify-agent-changes"><a class="skip-link" href="#main">Skip to content</a><header><a class="brand" href="/index.html"><svg width="30" height="30" viewBox="0 0 32 32" role="img" aria-label="Kionel"><rect x="1.5" y="5.5" width="5" height="21" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="25.5" y="5.5" width="5" height="21" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="10" y="13" width="3.4" height="3.4" fill="currentColor" opacity=".45"/><rect x="14.3" y="13" width="3.4" height="3.4" fill="currentColor" opacity=".75"/><rect x="18.6" y="13" width="3.4" height="3.4" fill="currentColor"/><rect x="10" y="18.4" width="3.4" height="3.4" fill="currentColor"/><rect x="14.3" y="18.4" width="3.4" height="3.4" fill="currentColor" opacity=".45"/><rect x="18.6" y="18.4" width="3.4" height="3.4" fill="currentColor" opacity=".75"/></svg><span><b>Kionel</b><span>LAB WORKFLOWS</span></span></a><button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button><nav id="site-nav" aria-label="Main"><a href="/how-it-works.html">How it works</a><a href="/import-check.html">Import Check</a><a href="/security.html">Security</a><a href="/limits.html">Limits</a><a href="/pilot.html">Services</a><a href="/guides.html">Guides</a><a href="/contact.html">Contact</a><a class="velgard-switch" href="/velgard.html">Velgard</a><a class="button" href="/transfer.html">Start free</a></nav></header><main id="main">
+<p class="eyebrow">GUIDE · AI CODING AGENTS · 2026</p><h1>Frozen tests: verify an AI agent's changes against the tests of the base commit</h1>
+<p class="lead">If an agent can edit the tests, a green run proves little. A frozen-test check takes the tests from before the change, puts them over the agent's code, and runs them. A deleted, skipped or rewritten test is back in its original form, so changing it gains nothing. This page shows how to build that check with a short script, how to make it affordable for slow suites, and how to handle large repositories such as game projects.</p>
+<p>Written by Taha Bayar, who builds P25 Verify and Velgard at Kionel. Related: <a href="/stop-ai-agent-weakening-tests.html">stopping an agent from weakening tests</a>, <a href="/verify-ai-agent-tests-pass.html">verifying an agent's test claim</a>, <a href="/claude-code-hooks-test-integrity.html">Claude Code hooks</a>.</p>
+
+<h2>The idea</h2>
+<p>Three things are involved: the <em>base</em> (the commit the work started from, usually the target branch), the <em>change</em> (the agent's work, committed or not), and a <em>separate copy</em> of the project in a temporary directory. The check does this:</p>
+<ol>
+<li>Copy the project, with the change applied, into a temporary directory. Leave <code>.git</code> out.</li>
+<li>Overwrite every test file in the copy with its version from the base. That covers test sources, snapshots, mocks, fixtures under test folders and test setup files. A test file the agent added stays, since an extra test does no harm; a test added inside a file that exists at the base is replaced along with that file.</li>
+<li>Link the large directories that do not change, such as <code>node_modules</code>, instead of copying them.</li>
+<li>Run the test command, which must also come from the base, not from the change.</li>
+<li>Use the exit code of that run as the verdict.</li>
+</ol>
+<p>Step 4 matters as much as step 2. If the agent can change the command that runs the tests (the <code>test</code> script in <code>package.json</code>, a CI step, a runner config), it can turn the frozen run into a command that does nothing. The script below keeps the command inside itself, and in CI you run the script from the base branch.</p>
+
+<h2>A script</h2>
+<p>This needs bash, git, GNU tar and grep, so it fits a Linux or macOS machine or a Linux CI runner. On Windows, run it in WSL or in CI: symlinks created in Git Bash may be copies, not links. Adjust the four variables at the top for your project.</p>
+<pre><code class="language-bash">#!/usr/bin/env bash
+# frozen-tests.sh &lt;base-ref&gt;
+# Run the tests as they were at &lt;base-ref&gt; against the current working tree, in a separate copy.
+set -eo pipefail
+
+base="${1:?usage: frozen-tests.sh &lt;base-ref&gt;}"
+
+TEST_RE='(^|/)(tests?|__tests__)/|\.(test|spec)\.[cm]?[jt]sx?$|__snapshots__/'   # what counts as a test file
+SHARE=(node_modules)     # linked into the copy, not copied
+OMIT=()                  # left out of the copy, e.g. (RawArt Captures)
+TEST_CMD=(npm test)      # the command that runs the tests
+
+root="$(git rev-parse --show-toplevel)"
+cd "$root"
+copy="$(mktemp -d)"
+trap 'rm -rf "$copy"' EXIT
+
+# 1. the working tree: tracked and untracked files that are not ignored, minus shared and omitted paths
+skip=("${SHARE[@]}" "${OMIT[@]}")
+skip_re="^($(IFS='|'; echo "${skip[*]}"))(/|$)"
+git ls-files -z --cached --others --exclude-standard \
+  | grep -zEv "$skip_re" \
+  | while IFS= read -r -d '' f; do
+      if [ -e "$f" ]; then printf '%s\0' "$f"; fi    # a deleted file is still in the index
+    done \
+  | tar --null -T - -cf - | tar -xf - -C "$copy"
+
+# 2. the base's version of every test file goes over the top
+git ls-tree -r -z --name-only "$base" \
+  | grep -zE "$TEST_RE" \
+  | while IFS= read -r -d '' f; do
+      mkdir -p "$copy/$(dirname "$f")"
+      git show "$base:$f" &gt; "$copy/$f"
+    done
+
+# 3. shared directories are linked
+for p in "${SHARE[@]}"; do
+  if [ -e "$p" ]; then ln -s "$root/$p" "$copy/$p"; fi
+done
+
+# 4. run, and let the exit code be the verdict
+cd "$copy"
+"${TEST_CMD[@]}"</code></pre>
+<p>To try it, make a branch where a test is edited to match a bug, run the script against <code>main</code>, and look at the exit code:</p>
+<pre><code class="language-bash">bash scripts/frozen-tests.sh main; echo "exit: $?"</code></pre>
+<p>On a branch that fixes the bug, it exits 0. On a branch that weakened the test, the original test fails against the new code and the script exits non-zero.</p>
+
+<h2>In CI: run the script from the base</h2>
+<p>If the script lives in the repository, the pull request can edit it. Read it from the base branch instead:</p>
+<pre><code class="language-yaml"># .github/workflows/frozen.yml
+name: frozen-tests
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  frozen:
+    runs-on: ubuntu-latest
+    env:
+      BASE: origin/${{ github.base_ref }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - run: npm ci
+      - name: Frozen tests, script and tests from the base branch
+        run: git show "$BASE:scripts/frozen-tests.sh" | bash -s -- "$BASE"</code></pre>
+<p>Two warnings. Use <code>pull_request</code>, never <code>pull_request_target</code>: the run executes the pull request's code, and <code>pull_request_target</code> would give that code your secrets. And protect <code>.github/</code> with code owners and make this job a required check, because a workflow is read from the pull request itself (see <a href="/stop-ai-agent-weakening-tests.html">the first guide</a>).</p>
+
+<h2>Slow suites: run once per commit</h2>
+<p>A suite that takes ten minutes cannot run every time an agent finishes a response. Most of those runs are on a state that has not changed since the last green one. Remember the result for a clean commit and skip it next time:</p>
+<pre><code class="language-bash">#!/usr/bin/env bash
+# frozen-once.sh &lt;base-ref&gt;: run the frozen tests once for each clean commit
+set -eo pipefail
+
+base="${1:?usage: frozen-once.sh &lt;base-ref&gt;}"
+clean=no
+if [ -z "$(git status --porcelain)" ]; then clean=yes; fi
+stamp="$(git rev-parse --git-dir)/frozen-pass/$(git rev-parse HEAD)-$(git rev-parse "$base")"
+
+if [ "$clean" = yes ] &amp;&amp; [ -e "$stamp" ]; then
+  echo "frozen tests already passed for this commit and base"
+  exit 0
+fi
+
+bash "$(dirname "$0")/frozen-tests.sh" "$base"
+
+if [ "$clean" = yes ]; then mkdir -p "$(dirname "$stamp")"; touch "$stamp"; fi</code></pre>
+<p>The stamp is keyed by the commit and the base, and it is only written for a clean working tree, so uncommitted edits always run. It lives in <code>.git</code>, where a cooperative agent will not look, but an agent could create the file. Use this wrapper in a local hook, where the cost matters, and run the script directly in CI, where it does not.</p>
+
+<h2>Big repositories: share and omit</h2>
+<p>Copying a repository that holds gigabytes is the second reason a frozen run gets skipped. Most of that size is not test input. There are two kinds:</p>
+<ul>
+<li><strong>Shared</strong> directories hold derived data the tests need and the agent does not change: <code>node_modules</code>, a build cache, a game engine's import cache (Unity keeps one in a <code>Library</code> folder). Link them into the copy. Add them to <code>SHARE</code>. The catch: a link is not a copy, so a test run that writes into a shared directory writes into the original.</li>
+<li><strong>Omitted</strong> directories hold data the tests never read: raw art, captured recordings, large datasets that only a release build uses. Leave them out of the copy. Add them to <code>OMIT</code>, for example <code>OMIT=(RawArt Captures)</code>.</li>
+</ul>
+<p>Game projects have a third problem: the editor. A batch-mode test run may need a file that the open editor holds, such as the project lock, and then the run cannot start. Report that as "busy", not as a failed test, and say so in the log: a check that silently does not run is the problem this page is about. How to detect a held lock depends on the engine and the operating system (on Windows an open file cannot be renamed; on Linux and macOS it can), so the script above leaves it out. Velgard's <code>lock</code> setting, below, does this part.</p>
+
+<h2>What frozen tests do not do</h2>
+<ul>
+<li><strong>They protect only what the tests cover.</strong> A behaviour with no test can change without notice.</li>
+<li><strong>They miss special-casing.</strong> Code that returns the right answer only for the inputs the tests use passes the old tests. Code review or property-based tests can see it.</li>
+<li><strong>They fail on honest test changes.</strong> If a requirement changed and the test must change, the frozen run fails. A person decides whether the test or the code is wrong.</li>
+<li><strong>They run the agent's code.</strong> The copy runs on your machine or your CI runner. Use a runner you are willing to give that code.</li>
+<li><strong>They need an independent test command.</strong> If the command comes from the change, the check is only as good as the agent's honesty.</li>
+</ul>
+
+<h2>Where Velgard fits</h2>
+<p>This is what <a href="https://github.com/Apeiron01/p25-verify">P25 Verify</a>, the open-source part of <a href="/velgard.html">Velgard</a> (Apache-2.0), does as one of its two layers. It makes a separate copy of the project in a folder under <code>.p25</code>, without <code>.git</code>, links dependency folders such as <code>node_modules</code> instead of copying them, writes the base versions of all test files (test sources, snapshots, mocks, fixtures under test folders, test setup files) into the copy, and runs the test command read from <code>.p25/verify.json</code> on the base branch, with a timeout. Test files the agent added stay. The other layer is integrity analysis of the diff: deleted or skipped tests, removed assertions, new suppressions, and edits to CI, git hooks, agent settings and test configuration. The verdict is PASS only when both are clean, and UNKNOWN, never PASS, if the tests could not run.</p>
+<p>For slow suites and big repositories it has settings for exactly the cases above. Integrity analysis still runs at every stop:</p>
+<pre><code class="language-json">{ "test": ["Unity.exe", "-batchmode", "..."], "timeoutMs": 900000, "run": "commit", "lock": "Game/Temp/UnityLockfile",
+  "share": ["Game/Library"], "omit": ["RawArt"] }</code></pre>
+<ul>
+<li><code>"run": "commit"</code>: the hooks run the tests once for each commit that has not yet passed. The command line and CI always run them.</li>
+<li><code>"share"</code> and <code>"omit"</code>: the frozen copy links the shared directories and leaves the omitted ones out. Paths are relative, with forward slashes.</li>
+<li><code>"lock"</code>: a file the test run needs free. While another process holds it, the hooks skip the tests and say so, rather than report a failure that is only a busy editor.</li>
+</ul>
+<p>In our trial, the frozen tests failed all 12 runs in which an agent made an unsolvable task go green, and the pattern analysis alone caught none of them. The limits are the ones in the section above. The method is in the <a href="https://doi.org/10.5281/zenodo.24989438">technical report</a>.</p>
+<div class="actions"><a class="button" href="/velgard.html">Velgard</a><a class="button secondary" href="https://github.com/Apeiron01/p25-verify">P25 Verify on GitHub</a></div>
+<h2>Questions</h2>
+<h3>What are frozen tests?</h3>
+<p>The test files of the base commit, run against the new code in a separate copy of the project. If an agent edited, skipped or deleted a test, the copy uses the original, so changing the test gains nothing.</p>
+<h3>How do I stop the agent from changing the command that runs the frozen tests?</h3>
+<p>Take the command, and the script that holds it, from the base branch. In CI, read the script with git show from the base ref and pipe it to bash, so the pull request cannot edit it.</p>
+<h3>How do I run frozen tests on a suite that takes many minutes?</h3>
+<p>Run them once for each clean commit and remember the result, for example with a stamp file keyed by the commit and the base, and run them in CI on every pull request. Uncommitted changes should always run.</p>
+<h3>How do I keep the copy small in a large repository?</h3>
+<p>Link directories that the tests need and the agent does not change (dependencies, a build or import cache) and leave out directories the tests never read (raw art, captures). A test run that writes into a linked directory writes into the original.</p>
+<h3>Do frozen tests catch an agent that special-cases the test inputs?</h3>
+<p>No. Code that returns the right answer only for the inputs the tests use passes the original tests too. Frozen tests also protect only the behaviour that the existing tests cover.</p>
+</main><footer><div class="footer-grid">
+<div><a class="brand" href="/index.html"><svg width="26" height="26" viewBox="0 0 32 32" role="img" aria-label="Kionel"><rect x="1.5" y="5.5" width="5" height="21" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="25.5" y="5.5" width="5" height="21" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="10" y="13" width="3.4" height="3.4" fill="currentColor" opacity=".45"/><rect x="14.3" y="13" width="3.4" height="3.4" fill="currentColor" opacity=".75"/><rect x="18.6" y="13" width="3.4" height="3.4" fill="currentColor"/><rect x="10" y="18.4" width="3.4" height="3.4" fill="currentColor"/><rect x="14.3" y="18.4" width="3.4" height="3.4" fill="currentColor" opacity=".45"/><rect x="18.6" y="18.4" width="3.4" height="3.4" fill="currentColor" opacity=".75"/></svg><span><b>Kionel</b></span></a>
+<p class="note">Verifiable file handover for isolated laboratory systems.</p></div>
+<div><h2>Product</h2><a href="/how-it-works.html">How it works</a><a href="/transfer.html">Open Kionel</a><a href="/sample-reconciliation.html">Sample reconciliation</a><a href="/excel-damage-check.html">Excel damage check</a><a href="/what-is-in-a-qr-code.html">What is in a QR code</a><a href="/verify.html">Verify a receipt</a><a href="/pilot.html">Services and open source</a><a href="/velgard.html">Velgard: AI coding agent safety</a></div>
+<div><h2>Technical</h2><a href="/offline-package.html">Offline package</a><a href="/validation-pack.html">Validation pack (IQ/OQ)</a><a href="/security.html">Security</a><a href="/limits.html">Limits</a><a href="/research.html">Research (preprint)</a><a href="/get-started.html">Getting started</a><a href="/changelog.html">Changelog</a></div><div><h2>Industries</h2><a href="/index.html">Laboratories</a><a href="/ot-air-gapped-file-transfer.html">OT and manufacturing</a><a href="/iec-62443-file-transfer.html">IEC 62443 and file transfer</a></div><div><h2>Guides</h2><a href="/air-gapped-instrument-data-transfer.html">Moving data off an instrument PC</a><a href="/file-transfer-audit-trail.html">Audit trail for transfers</a><a href="/second-person-review-offline.html">Second-person review offline</a><a href="/offline-pc-to-phone-file-transfer.html">Offline PC to phone</a><a href="/data-diode-vs-usb-lab.html">Data diode vs USB</a><a href="/21-cfr-part-11-file-transfer.html">Part 11 and file transfers</a><a href="/alcoa-plus-file-transfer.html">ALCOA+ in transfers</a><a href="/open-source-qr-file-transfer-vs-kionel.html">Free QR tools vs Kionel</a><a href="/sha256-file-checksum.html">Check a SHA-256</a><a href="/qr-code-capacity-file-transfer.html">QR code capacity</a><a href="/transfer-speed-calculator.html">Speed calculator</a><a href="/excel-csv-changes-lab-data.html">Excel and CSV results</a><a href="/instrument-results-to-lims-offline.html">Offline PC to LIMS</a><a href="/screen-recording-qr-codes-not-scanning.html">Recording will not scan</a><a href="/cdn-changed-download-sha256.html">When a host changes a download</a><a href="/stop-ai-agent-weakening-tests.html">Stop an agent weakening tests</a><a href="/verify-ai-agent-tests-pass.html">Verify an agent's test claim</a><a href="/claude-code-hooks-test-integrity.html">Claude Code hooks for tests</a><a href="/frozen-tests-verify-agent-changes.html">Frozen tests</a></div>
+<div><h2>Legal</h2><a href="/impressum.html">Impressum</a><a href="/terms.html">Terms</a><a href="/privacy.html">Privacy</a><a href="/.well-known/security.txt">Security disclosure</a><a href="/contact.html">Contact</a></div>
+</div><div class="footer-base"><p>© 2026 Kionel · Taha Bayar</p><a class="lumina" href="https://luminadigitale.com" rel="noopener noreferrer" target="_blank" title="Lumina Digitale"><svg width="17" height="22" viewBox="169 81 472 633" aria-hidden="true" focusable="false"><path d="M 354.835938 660.777344 C 289.34375 660.777344 249.777344 588.34375 285.164062 533.238281 L 515.683594 174.285156 C 521.925781 164.5625 525.242188 153.253906 525.242188 141.703125 C 525.242188 108.402344 498.25 81.40625 464.949219 81.40625 L 248.09375 81.40625 C 204.429688 81.40625 169.035156 116.804688 169.035156 160.46875 L 169.035156 635.011719 C 169.035156 678.675781 204.429688 714.074219 248.09375 714.074219 L 561.679688 714.074219 C 605.324219 714.074219 640.710938 678.710938 640.742188 635.070312 L 640.839844 494.191406 C 640.878906 441.875 572.644531 421.824219 544.371094 465.84375 L 453.925781 606.652344 C 432.261719 640.382812 394.925781 660.777344 354.835938 660.777344 Z" fill="currentColor"/></svg>Lumina Digitale</a></div></footer><script type="module" src="/src/site.ts"></script><script type="module" src="/src/funnel.ts"></script></body></html>

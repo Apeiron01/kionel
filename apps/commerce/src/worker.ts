@@ -77,7 +77,8 @@ export default {
   async fetch(request: Request, env: SiteEnv): Promise<Response | WorkerResponse> {
     const path = new URL(request.url).pathname;
     try {
-      if (path === "/") return new Response(null, { status: 302, headers: { Location: "/index.html", "Cache-Control": "no-store", "Strict-Transport-Security": HSTS } });
+      // 301, not 302: tells search engines /index.html is the permanent home page.
+      if (path === "/") return new Response(null, { status: 301, headers: { Location: "/index.html", "Cache-Control": "public, max-age=3600", "Strict-Transport-Security": HSTS } });
       if (path === "/api/timestamp" && request.method === "POST") return await timestamp(request, env);
       if (path === "/api/contact" && request.method === "POST") {
         // Cloudflare gerçek istemci IP'sini bu başlıkta verir; yoksa hız sınırı
