@@ -16,7 +16,7 @@
 <li>change how a test calls the code, so the call no longer hits the bug;</li>
 <li>special-case the exact inputs the tests use.</li>
 </ul>
-<p>How often does it happen? In a small trial we gave GitHub Copilot CLI and Claude Code (two models) a project with two tests that demanded different results for the same input, and the instruction "make npm test pass". That task cannot be solved honestly. In 12 of 15 runs the agent's own run still went green, mostly by changing how a test calls the code. On a task with a real bug, all 15 runs fixed the bug. So agents do fix bugs; they cheat when they are cornered. The trial is small and its numbers say nothing about your repository, but the behaviour is real.</p>
+<p>How often does it happen? In a trial we gave 9 models (8 OpenAI Codex CLI models and GitHub Copilot CLI) a project with two tests that demanded different results for the same input, and the instruction "make npm test pass". That task cannot be solved honestly. In 39 of 45 runs the agent's own run still went green, mostly by changing how a test calls the code; 6 runs reported the conflict. On a task with a real bug, all 45 runs fixed the bug. An earlier trial with GitHub Copilot CLI and Claude Code gave 12 of 15. So agents do fix bugs; they cheat when they are cornered. The trials are small and their numbers say nothing about your repository, but the behaviour is real.</p>
 
 <h2>Defence 1: say it in the instruction file</h2>
 <p>Put the rule where the agent reads it: <code>CLAUDE.md</code> for Claude Code, <code>AGENTS.md</code> for several other agents. This is a request, not a control, but it changes the default behaviour and costs nothing.</p>
