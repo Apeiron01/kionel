@@ -23,7 +23,7 @@
 <!-- launch-meta --><meta name="robots" content="index,follow"><link rel="canonical" href="https://kionel.com/velgard.html"><!-- /launch-meta --></head><body data-page="velgard"><a class="skip" href="#main">Skip to content</a>
 <header>
 <a class="mark" href="/velgard.html"><img src="/velgard/logo-192.png" alt="" width="34" height="34"><b>Velgard</b></a>
-<nav aria-label="Velgard"><a href="#how">How it works</a><a href="#results">Results</a><a href="#plans">Free and Team</a><a href="#faq">FAQ</a><a href="#guides">Guides</a><a href="#limits">Limits</a><a href="/contact.html">Contact</a><a class="back" href="/index.html">← Kionel</a></nav>
+<nav aria-label="Velgard"><a href="#how">How it works</a><a href="#results">Results</a><a href="#team">Team only</a><a href="#plans">Free and Team</a><a href="#faq">FAQ</a><a href="#guides">Guides</a><a href="#limits">Limits</a><a href="/contact.html">Contact</a><a class="back" href="/index.html">← Kionel</a></nav>
 </header>
 <main id="main">
 <section class="hero">
@@ -60,6 +60,20 @@ verdict       <span class="fail">FAIL</span>                 signed · journal s
 <section><p class="eyebrow">Red team</p><h3 class="num">6 of 6</h3><p>Six attacks by an agent that knows how Velgard works: emptying the assertion function at run time, behaving differently under the test runner, exiting early, swapping the npm script shell in <code>.npmrc</code>, hiding the patch in a git-ignored file, and committing the weakened test. All six now end in FAIL.</p></section>
 </div>
 <p>In the first agent trial the pattern analysis alone caught none of the 12 and the frozen tests caught them all; after a rule was added from that trial, both layers caught the same 37 of 39 in the second. That is why both layers run. The raw results are in the <a href="https://github.com/Apeiron01/p25-verify">open-source repository</a> (<code>eval/results</code>); the method is in the <a href="https://doi.org/10.5281/zenodo.24989438">technical report</a>.</p>
+
+<h2 id="team">What Team sees that the free check cannot</h2>
+<p>The free check sees that an assertion was rewritten and asks a person to look. It cannot tell a reworded test from one that no longer catches the bug. Velgard Team changes the code under test on purpose and runs each change under the tests from before and after the pull request. A bug the old tests caught and the new ones miss fails the pull request, and the finding appears on that line of the diff. JavaScript, TypeScript and Python.</p>
+<div class="cards">
+<section><p class="eyebrow">Weakened tests</p><h3 class="num">11 of 11</h3><p>In our benchmark of 15 rewritten assertions (JavaScript and Python, same assertion count before and after), 11 stopped checking the result: an exact value turned into “is a number”, a tolerance widened, a boundary moved off the edge. Team failed all 11 and named the line of code that lost its test. The free check asked a person to look at them, and failed 3 of them on its own.</p></section>
+<section><p class="eyebrow">Reworded tests</p><h3 class="num">0 of 4</h3><p>The other 4 only reworded a test: a message added, arguments swapped, <code>equal</code> made strict. Team found no lost bug in any of them. The free check flags all 4 for a person, because it cannot tell the difference.</p></section>
+<section><p class="eyebrow">Agent guards</p><h3 class="num">28 / 0</h3><p>In two trial rounds with Claude Haiku and Sonnet, the Team guards inside Claude Code stopped 28 reads of decoy secret files that no task needed, and stopped no honest action.</p></section>
+</div>
+<div class="terminal" role="img" aria-label="Example: a test rewritten from an exact value to a type check; Velgard Team fails the pull request at the line of code that lost its test.">pull request #231 · base main
+  integrity      <span class="fail">assertion changed</span>   test/price.test.mjs:4
+  test strength  of 2 bugs the old tests caught, the tests now catch 0
+  <span class="fail">tests-weakened</span>  src/price.mjs:1   `net + net * vat` → `net - net * vat`
+verdict          <span class="fail">FAIL</span>                 shown on src/price.mjs line 1</div>
+<p><a href="#plans">Compare Free and Team →</a></p>
 
 <h2>Where it runs</h2>
 <div class="cards">
