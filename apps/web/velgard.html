@@ -83,7 +83,8 @@ verdict       <span class="fail">FAIL</span>                 signed · journal s
 <tr><td>Claude Code hooks (deny or ask, verify on stop)</td><td class="y">yes</td><td class="y">yes</td></tr>
 <tr><td>Team report across pull requests: rules, agents versus people, what the frozen tests caught, artefact hashes</td><td>—</td><td class="y">yes</td></tr>
 <tr><td>Guards while the agent works in Claude Code: decoy files and branches no task needs, instructions planted in pages and tool output, sending secrets out, typosquatted package installs</td><td>—</td><td class="y">yes</td></tr>
-<tr><td>Test strength: does a test notice a bug on the lines the agent wrote, and do changed tests still catch the bugs the old ones caught</td><td>—</td><td class="y">yes</td></tr>
+<tr><td>Test strength: does a test notice a bug on the lines the agent wrote, and do changed tests still catch the bugs the old ones caught (JavaScript, TypeScript and Python)</td><td>—</td><td class="y">yes</td></tr>
+<tr><td>Findings on the changed lines: each one appears on its line in the pull request’s “Files changed” tab, with no token or app install</td><td>—</td><td class="y">yes</td></tr>
 <tr><td><a href="/ai-agent-verification-debt.html">Verification debt</a>: checks weakened in past commits that are still missing, and acceptances with an owner and an expiry date</td><td>—</td><td class="y">yes</td></tr>
 <tr><td>Approved baseline: a check lost in an earlier merged pull request stays visible in every later one until it is restored or re-approved</td><td>—</td><td class="y">yes</td></tr>
 <tr><td>Claim check: the agent's “tests pass” against the run that actually happened</td><td>—</td><td class="y">yes</td></tr>
