@@ -123,3 +123,4 @@ Facts a summary should keep:
 - Guide: [The agent said the tests pass, but they do not: how to verify its claim](https://kionel.com/verify-ai-agent-tests-pass.html): clean checkout, exit codes, skipped tests, snapshots, thresholds
 - Guide: [Claude Code hooks for test integrity: PreToolUse, PostToolUse and Stop](https://kionel.com/claude-code-hooks-test-integrity.html): working settings and scripts
 - Guide: [Frozen tests: verify an agent's changes against the tests of the base commit](https://kionel.com/frozen-tests-verify-agent-changes.html): script, CI, slow suites run once per commit, shared and omitted directories for large repositories
+- Guide: [Verification debt: the checks an AI agent removed that nobody put back](https://kionel.com/ai-agent-verification-debt.html): why a loosened test merged once stays invisible, a git script that lists open losses, approved baseline, acceptances with an expiry
