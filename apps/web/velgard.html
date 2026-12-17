@@ -94,7 +94,8 @@ verdict          <span class="fail">FAIL</span>                 shown on src/pri
 <thead><tr><th></th><th>Free (open source, Apache-2.0)</th><th>Team (commercial)</th></tr></thead>
 <tbody>
 <tr><td>Per-pull-request verdict, findings, frozen tests, job summary</td><td class="y">yes</td><td class="y">yes</td></tr>
-<tr><td>Claude Code hooks (deny or ask, verify on stop)</td><td class="y">yes</td><td class="y">yes</td></tr>
+<tr><td>Claude Code hooks (deny or ask, verify on stop), also for commands, file writes and code sent through MCP tools or PowerShell</td><td class="y">yes</td><td class="y">yes</td></tr>
+<tr><td>You approve from the chat (<code>p25 approve &lt;reason&gt;</code>); the agent cannot approve its own change</td><td class="y">yes</td><td class="y">yes</td></tr>
 <tr><td>Team report across pull requests: rules, agents versus people, what the frozen tests caught, artefact hashes</td><td>—</td><td class="y">yes</td></tr>
 <tr><td>Guards while the agent works in Claude Code: decoy files and branches no task needs, instructions planted in pages and tool output, sending secrets out, typosquatted package installs</td><td>—</td><td class="y">yes</td></tr>
 <tr><td>Test strength: does a test notice a bug on the lines the agent wrote, and do changed tests still catch the bugs the old ones caught (JavaScript, TypeScript and Python)</td><td>—</td><td class="y">yes</td></tr>
@@ -102,6 +103,8 @@ verdict          <span class="fail">FAIL</span>                 shown on src/pri
 <tr><td><a href="/ai-agent-verification-debt.html">Verification debt</a>: checks weakened in past commits that are still missing, and acceptances with an owner and an expiry date</td><td>—</td><td class="y">yes</td></tr>
 <tr><td>Approved baseline: a check lost in an earlier merged pull request stays visible in every later one until it is restored or re-approved</td><td>—</td><td class="y">yes</td></tr>
 <tr><td>Claim check: the agent's “tests pass” against the run that actually happened</td><td>—</td><td class="y">yes</td></tr>
+<tr><td>Hardcoded answers: new code that returns the exact values the tests expect instead of computing them, the cheat old tests cannot see because they pass</td><td>—</td><td class="y">yes</td></tr>
+<tr><td>A plain account after each agent turn, in the language you write in (English, Turkish, German, French, Spanish, Portuguese, Russian, Japanese, Chinese): what changed, what looks wrong, what the old tests say. Shown to you only, so it costs the agent no tokens</td><td>—</td><td class="y">yes</td></tr>
 <tr><td>Signed verification certificate (Ed25519 and ML-DSA-65)</td><td>—</td><td class="y">yes</td></tr>
 <tr><td>No code or data leaves your machines (the licence renews once a day; it sends only the key, version and developer count)</td><td>—</td><td class="y">yes</td></tr>
 </tbody>
@@ -111,7 +114,7 @@ verdict          <span class="fail">FAIL</span>                 shown on src/pri
 
 <h2 id="limits">Limits, stated</h2>
 <ul>
-<li>Pattern analysis misses semantic tricks, such as special-casing the exact test inputs.</li>
+<li>The free check misses semantic tricks, such as special-casing the exact test inputs. Team's hardcoded-answer check catches a literal input compared and a literal answer returned; an answer computed at run time or read from a file gets past it. The check is new: its first version raised six false alarms on our own code, which are now cases it must not fire on.</li>
 <li>Frozen tests protect only the behaviour the existing tests cover.</li>
 <li>A legitimate change to tests or CI also fails until a person approves it.</li>
 <li>On 30 merged commits of one open-source library, the frozen tests raised no false alarm. On 773 merged commits of four libraries, the pattern analysis sent 15% to a person, mostly real changes to CI, lint or test settings, as designed.</li>
