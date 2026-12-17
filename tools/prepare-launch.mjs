@@ -87,6 +87,7 @@ const marketing = [
   // Velgard guides: without these lines a deploy served them noindex and left them out of the sitemap (Dec 2026).
   "stop-ai-agent-weakening-tests", "verify-ai-agent-tests-pass", "claude-code-hooks-test-integrity", "frozen-tests-verify-agent-changes", "ai-agent-verification-debt",
   "ai-agent-hardcoded-test-answers", "claude-code-mcp-tool-security", "reward-hacking-coding-agents", "ai-coding-agent-governance", "yapay-zeka-kod-ajani-test-hilesi",
+  "prompt-injection-coding-agents", "ai-agent-slopsquatting-dependencies", "review-ai-generated-pull-requests", "yapay-zeka-kod-ajani-kurumsal-denetim",
   // Türkçe rehber, segment ve araç sayfaları. Zaten yazılmışlardı ve aramada
   // İngilizce sayfalarla yarışmıyorlar: farklı dil, farklı sorgu. Satın alma
   // yolu (fiyat, teslim) yalnız İngilizce kalır; iki dilde fiyat sürdürmek tek
